@@ -1,6 +1,6 @@
 import type { CreateOfferInput, OfferRefusal } from "@repo/api/schemas/offer";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { toastManager } from "@/components/ui/toast";
 import { fetchNewer, invalidateChatLists } from "@/features/chat/queries";
@@ -45,6 +45,8 @@ export function useSendOffer({
   // the message waits for the new numbers, or they would move it after it scrolls into view
   const [reading, setReading] = useState(false);
   const mounted = useMountedRef();
+  const sendRef = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
   const action = fixing ? "fix" : "send";
   const create = useMutation(
     orpc.offer.create.mutationOptions({
@@ -60,7 +62,18 @@ export function useSendOffer({
     }),
   );
 
+  // the browser drops focus from a button that turns disabled while the offer is sent
+  useEffect(() => {
+    if (!refocus.current || create.isPending || reading) return;
+    if (document.activeElement !== document.body) refocus.current = false;
+    else if (sendRef.current?.disabled === false) {
+      sendRef.current.focus({ preventScroll: true });
+      refocus.current = false;
+    }
+  });
+
   const fail = (failure: unknown) => {
+    refocus.current = true;
     const refusal = offerRefusalOf(failure);
     if (!refusal) {
       setError({ text: m.offer_send_error(), remove: false, link: false });
@@ -124,6 +137,7 @@ export function useSendOffer({
     sending: create.isPending,
     busy: create.isPending || reading,
     send,
+    sendRef,
     error: reading ? null : error,
     refused,
     refusedBy,

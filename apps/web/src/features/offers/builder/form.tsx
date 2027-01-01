@@ -1,7 +1,7 @@
 import { OFFER_NOTE_MAX_LENGTH, OFFER_SIDE_LIMIT, type PartnerSet } from "@repo/api/schemas/offer";
 import { askOfPicks, givenVersion } from "@repo/api/schemas/offer-ask";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SingleSelect } from "@/features/filters/single-select";
 import { SendingAs } from "@/features/link/shown-as";
-import { belowRatioOf, builderAskText } from "@/features/offers/ask-text";
+import {
+  belowRatioOf,
+  builderAskText,
+  givesNothing,
+  postAsksText,
+} from "@/features/offers/ask-text";
 import { askCaption, askingTotal, shownAsk } from "@/features/offers/asking-total";
 import { EstimatedSerialNote } from "@/features/offers/estimated-serial-note";
 import { itemName } from "@/features/offers/format";
@@ -39,6 +44,7 @@ import { sendablePicks, withoutLooseInAddedSets, withWholeSets } from "@/feature
 import { partnerSetLabel } from "@/features/offers/set-view";
 import { useCurrency } from "@/features/settings/use-currency";
 import { currentUserOptions } from "@/features/user/queries";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { cn } from "@/lib/utils";
@@ -71,6 +77,7 @@ import {
 import { emptySideText, leftOutText, sameMoneyText } from "./fix-text";
 import { giveChips, namedGive } from "./give-chips";
 import { BuilderBody } from "./layout";
+import { stillReading } from "./live-text";
 import { addedKeys, matchesLine } from "./matches";
 import { MatchesLine, NearLine } from "./matches-line";
 import {
@@ -113,11 +120,13 @@ import {
   wantPostLineOf,
 } from "./post-choice";
 import { holdsLoose, itemsOnList, liveWithOffered, pickOnPost } from "./post-items";
+import { PostSays } from "./post-says";
 import { BuilderRefused, SendError } from "./refused";
 import { SideColumn } from "./side-column";
 import { Topup } from "./topup";
 import type { AddedMatches, OfferRequest } from "./types";
 import { useHeldAsk } from "./use-held-ask";
+import { useLiveText } from "./use-live-text";
 import { useSendOffer } from "./use-send-offer";
 
 export function BuilderForm({
@@ -170,7 +179,9 @@ export function BuilderForm({
   const openOfferId = useId();
   const noPriceId = useId();
   const belowRatioId = useId();
+  const nothingId = useId();
 
+  const stacked = !useMediaQuery("(width >= 48rem)");
   const me = useQuery(currentUserOptions);
   const receiveOptions = linkedReceiveOptions(me.data?.profiles ?? [], me.data?.defaultAddress);
   const theirs = useQuery(theirCandidatesOptions(to));
@@ -280,7 +291,7 @@ export function BuilderForm({
     offerGives,
     gives,
     typeof offerGives === "object" && offerGives.buy
-      ? wantLists.find((list) => list.slug === offerGives.want)?.name
+      ? (chosen?.name ?? wantLists.find((list) => list.slug === offerGives.want)?.name)
       : (postName ?? postSlug),
   );
   const level = markLevel(gives, offerOn.gives, heldOpen);
@@ -312,7 +323,13 @@ export function BuilderForm({
     !onePost && offerOn.input.wantList !== undefined
       ? wantLists.find((list) => list.slug === offerOn.input.wantList)
       : undefined;
-  const headerPost = chosen ?? (buyList && { name: buyList.name, tags: heldPost?.tags });
+  const headerPost =
+    chosen ??
+    (buyList && {
+      name: heldPost?.name ?? buyList.name,
+      tags: heldPost?.tags,
+      text: heldPost?.text,
+    });
   const giveWarning = (pick: OfferPick) => {
     const mark = marks.get(pick.key);
     if (mark === "warn") return m.offer_flag_not_wanted();
@@ -409,17 +426,8 @@ export function BuilderForm({
         wants,
       })
     : null;
-  const askLines = useHeldAsk(
-    builderAskText(ask, {
-      topup: topupNow,
-      picks: { give: totalOf(sendable.give), get: totalOf(sendable.get) },
-      named: named && { name: itemName(named.pick, collections), ratio: named.ratio },
-    }),
-    postKey,
-    wantsLoading,
-    (a, b) => a.give === b.give && a.get === b.get,
-  );
   const held = heldToRatio({ counter: request.counter, openOffer, fix });
+  const heldRatio = held && chosen?.type === "have" ? chosen.ratio : undefined;
   const belowRatioWith = (money: typeof topupNow | null) =>
     held ? belowRatioOf(ask, postRatio, { get: ableGet, topup: money }) : null;
   const belowRatio = useHeldAsk(
@@ -427,6 +435,17 @@ export function BuilderForm({
     postKey,
     wantsLoading,
     (a, b) => a?.line === b?.line,
+  );
+  const askLines = useHeldAsk(
+    builderAskText(ask, {
+      topup: topupNow,
+      picks: { give: totalOf(sendable.give), get: totalOf(sendable.get) },
+      named: named && { name: itemName(named.pick, collections), ratio: named.ratio },
+      below: belowRatio !== null,
+    }),
+    postKey,
+    wantsLoading,
+    (a, b) => a.give === b.give && a.get === b.get,
   );
   const paidRatioLine = belowRatio ? undefined : belowRatioWith(null)?.line;
 
@@ -508,6 +527,7 @@ export function BuilderForm({
     sending,
     busy,
     send: sendOffer,
+    sendRef,
     error,
     refused,
     refusedBy,
@@ -582,10 +602,17 @@ export function BuilderForm({
         ? m.offer_rule_asks_closed_swaps({ name })
         : m.offer_rule_asks_closed({ name });
     }
-    if (choices.filter((post) => !post.buy).length < 2) return null;
-    return m.offer_rule_one_post();
+    return null;
   };
   const shown = { give: giveShown, get: getShown };
+  const closePicker = (apply?: () => void) => {
+    flushSync(() => {
+      apply?.();
+      setPicking(null);
+    });
+    // looked up now: an empty side's box may have become a tile
+    document.querySelector<HTMLElement>(`[data-add-spot="${picking}"]`)?.focus();
+  };
   const moneyFields = {
     amountRef,
     amount: topupNow.amount,
@@ -606,6 +633,28 @@ export function BuilderForm({
           { give: giveShown.length, get: getShown.length, topup: topupNow },
           fix.had,
         ));
+  const nothingGiven =
+    theirs.data !== undefined &&
+    !emptyInFix("give") &&
+    givesNothing({
+      picks: { get: totalOf(sendable.get), give: totalOf(giveShown) },
+      topup: topupNow,
+      buying,
+      heldRatio: heldRatio !== undefined,
+    });
+  const live = useLiveText(
+    {
+      get: totalOf(getShown),
+      give: totalOf(giveShown),
+      needs: belowRatio?.line ?? gate.hint,
+    },
+    sending ||
+      stillReading({
+        reads: [ownCheck, wantedRead],
+        waiting: theirs.isPending || loadingAsks.size > 0,
+        prices: buying && topupNow.loading,
+      }),
+  );
 
   const upFront = offerRefusalOf(theirs.error);
   if (upFront) {
@@ -643,94 +692,116 @@ export function BuilderForm({
         )
       : null;
 
+  const pay = buying ? (
+    <Pay
+      {...moneyFields}
+      name={name}
+      reason={topup.near?.verb === "buy" ? topupReason : undefined}
+      loading={moneyLoading}
+      asked={topupNow.asked}
+      onAsk={() => setTopup(askPrice)}
+      onName={() => setTopup(namePrice)}
+      sendableCopies={sendableCopies}
+      saleCurrency={saleCurrency}
+      hint={theirs.isError ? "plain" : payHint(total, sendableCopies, fill, saleCurrency, start)}
+      total={totalLine}
+    />
+  ) : null;
+
   return (
     <>
       {matchesPortal}
+      <p role="status" className="sr-only">
+        {live}
+      </p>
       <BuilderBody
         status={region !== undefined}
         sides={
           <>
-            {choices.length > 1 && postKey !== null && openPost !== undefined ? (
-              <div className="flex">
-                <SingleSelect
-                  label={m.offer_post_label()}
-                  className="max-w-full"
-                  options={choices.map((post) => ({
-                    value: postKeyOf(post),
-                    label: <OfferPostName post={post} number={post.number} />,
-                    text: post.name,
-                    closedLabel: <OfferPostName post={post} />,
-                  }))}
-                  value={postKey}
-                  defaultValue={openPost}
-                  showValue
-                  onChange={(post) => {
-                    setChosenPost(post);
-                    // The select also fires when the post already chosen is picked again.
-                    if (post !== postKey) setTopup((t) => postChanged(t, topupNow));
-                  }}
-                />
+            {headerPost ? (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                {choices.length > 1 && postKey !== null && openPost !== undefined ? (
+                  <div className="flex">
+                    <SingleSelect
+                      label={m.offer_post_label()}
+                      className="max-w-full"
+                      options={choices.map((post) => ({
+                        value: postKeyOf(post),
+                        label: <OfferPostName post={post} number={post.number} />,
+                        text: post.name,
+                        closedLabel: <OfferPostName post={post} />,
+                      }))}
+                      value={postKey}
+                      defaultValue={openPost}
+                      showValue
+                      onChange={(post) => {
+                        setChosenPost(post);
+                        // The select also fires when the post already chosen is picked again.
+                        if (post !== postKey) setTopup((t) => postChanged(t, topupNow));
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <p>
+                    <OfferOnPost post={headerPost} className="text-muted-foreground text-sm" />
+                  </p>
+                )}
+                {heldRatio ? (
+                  <p className="text-sm text-pretty">{postAsksText(heldRatio)}</p>
+                ) : null}
+                {headerPost.text ? (
+                  <PostSays key={postKey ?? headerPost.name} text={headerPost.text} />
+                ) : null}
               </div>
-            ) : headerPost ? (
-              <p>
-                <OfferOnPost post={headerPost} className="text-muted-foreground text-sm" />
-              </p>
             ) : null}
             {leftOut ? <NeutralLine>{leftOut}</NeutralLine> : null}
             <div className="grid min-w-0 gap-6 md:grid-cols-2">
-              {(["give", "get"] as const).map((side) => {
+              {(["get", "give"] as const).map((side) => {
                 const [picks, setPicks] = sides[side];
                 return (
-                  <SideColumn
-                    key={side}
-                    side={side}
-                    name={name}
-                    picks={shown[side]}
-                    collections={collections}
-                    flagsOf={flagsOf}
-                    anyLeft={(pick) =>
-                      side === "get" ? anyAvailable(pick, getShown, theirFlags) : null
-                    }
-                    estimatedOf={estimatedOf}
-                    reprintOf={reprintOf}
-                    reasonOf={(pick) => reasonOf(side, pick)}
-                    warnOf={side === "give" ? giveWarning : undefined}
-                    sets={side === "get" ? knownSets : undefined}
-                    setLabelOf={(set) =>
-                      partnerSetLabel(set, theirs.data?.salePrices?.[set.listSlug])
-                    }
-                    refused={stillRefused(refused, refusedBy, shown[side])}
-                    refusedLabel={
-                      refusedBy === "not_wanted"
-                        ? m.offer_flag_not_wanted()
-                        : refusedBy === "other_post" && postSlug !== null
-                          ? m.offer_flag_not_on_post({ list: postName ?? postSlug })
-                          : null
-                    }
-                    rule={ruleLine(side)}
-                    receiveAt={
-                      side === "get" ? (
-                        <ReceiveAtSelect
-                          options={receiveOptions}
-                          chosen={receiveAt}
-                          onChange={setReceiveAt}
-                        />
-                      ) : null
-                    }
-                    post={side === "get" && onePost ? postName : null}
-                    closed={side === "get" ? source === "none" || onBuyPost : gives === "none"}
-                    leaveEmpty={leaveEmpty[side]}
-                    emptyInFix={emptyInFix(side)}
-                    loading={side === "give" ? loadingAsks : loadingGet}
-                    source={source}
-                    onAdd={() => setPicking(side)}
-                    onRemove={(pick) => setPicks(takeOut(picks, pick))}
-                    onRemoveMany={(rows) => setPicks(takeOutAll(picks, rows))}
-                    priceOf={side === "get" && salePrices ? priceOf : undefined}
-                    total={side === "get" && !buying ? totalLine : null}
-                    askLine={askLines?.[side]}
-                    giveRatios={side === "give" ? chips : undefined}
-                  />
+                  <Fragment key={side}>
+                    <SideColumn
+                      side={side}
+                      name={name}
+                      picks={shown[side]}
+                      collections={collections}
+                      flagsOf={flagsOf}
+                      anyLeft={(pick) =>
+                        side === "get" ? anyAvailable(pick, getShown, theirFlags) : null
+                      }
+                      estimatedOf={estimatedOf}
+                      reprintOf={reprintOf}
+                      reasonOf={(pick) => reasonOf(side, pick)}
+                      warnOf={side === "give" ? giveWarning : undefined}
+                      sets={side === "get" ? knownSets : undefined}
+                      setLabelOf={(set) =>
+                        partnerSetLabel(set, theirs.data?.salePrices?.[set.listSlug])
+                      }
+                      refused={stillRefused(refused, refusedBy, shown[side])}
+                      refusedLabel={
+                        refusedBy === "not_wanted"
+                          ? m.offer_flag_not_wanted()
+                          : refusedBy === "other_post" && postSlug !== null
+                            ? m.offer_flag_not_on_post({ list: postName ?? postSlug })
+                            : null
+                      }
+                      rule={ruleLine(side)}
+                      post={side === "get" && onePost ? postName : null}
+                      closed={side === "get" ? source === "none" || onBuyPost : gives === "none"}
+                      leaveEmpty={leaveEmpty[side]}
+                      emptyInFix={emptyInFix(side)}
+                      loading={side === "give" ? loadingAsks : loadingGet}
+                      source={source}
+                      onAdd={() => setPicking(side)}
+                      onRemove={(pick) => setPicks(takeOut(picks, pick))}
+                      onRemoveMany={(rows) => setPicks(takeOutAll(picks, rows))}
+                      priceOf={side === "get" && salePrices ? priceOf : undefined}
+                      total={side === "get" && !buying ? totalLine : null}
+                      askLine={askLines?.[side]}
+                      giveRatios={side === "give" ? chips : undefined}
+                    />
+                    {side === "get" && stacked ? pay : null}
+                  </Fragment>
                 );
               })}
             </div>
@@ -744,23 +815,9 @@ export function BuilderForm({
         details={
           <div className="flex min-w-0 flex-col gap-5">
             {buying ? (
-              <Pay
-                {...moneyFields}
-                name={name}
-                reason={topup.near?.verb === "buy" ? topupReason : undefined}
-                loading={moneyLoading}
-                asked={topupNow.asked}
-                onAsk={() => setTopup(askPrice)}
-                onName={() => setTopup(namePrice)}
-                sendableCopies={sendableCopies}
-                saleCurrency={saleCurrency}
-                hint={
-                  theirs.isError
-                    ? "plain"
-                    : payHint(total, sendableCopies, fill, saleCurrency, start)
-                }
-                total={totalLine}
-              />
+              stacked ? null : (
+                pay
+              )
             ) : (
               <Topup
                 {...moneyFields}
@@ -798,7 +855,14 @@ export function BuilderForm({
               </p>
             </div>
 
-            <SendingAs />
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
+              <SendingAs />
+              <ReceiveAtSelect
+                options={receiveOptions}
+                chosen={receiveAt}
+                onChange={setReceiveAt}
+              />
+            </div>
 
             {openOffer ? <OpenOfferLine id={openOfferId} offer={openOffer} name={name} /> : null}
 
@@ -824,6 +888,11 @@ export function BuilderForm({
                 {belowRatio.line}
               </p>
             ) : null}
+            {nothingGiven ? (
+              <p id={nothingId} className="text-sm text-pretty">
+                {m.offer_give_nothing_hint()}
+              </p>
+            ) : null}
             <p id={hintId} className="text-muted-foreground text-xs text-pretty">
               {gate.hint}
             </p>
@@ -836,6 +905,7 @@ export function BuilderForm({
         }
         send={
           <Button
+            ref={sendRef}
             disabled={gate.disabled}
             aria-disabled={gate.ariaDisabled || undefined}
             className="flex-1 aria-disabled:opacity-64"
@@ -843,6 +913,7 @@ export function BuilderForm({
             aria-describedby={[
               noPrice && noPriceId,
               belowRatio && belowRatioId,
+              nothingGiven && nothingId,
               hintId,
               openOffer && openOfferId,
               error && errorId,
@@ -859,7 +930,7 @@ export function BuilderForm({
             <OfferPicker
               open
               onOpenChange={(next) => {
-                if (!next) setPicking(null);
+                if (!next) closePicker();
               }}
               side={picking}
               to={to}
@@ -890,10 +961,11 @@ export function BuilderForm({
                         holdsLoose(theirItems, theirs.data?.perList, pick),
                       )
                     : picks;
-                sides[picking][1](kept.map(({ replaces: _r, ...pick }) => pick));
-                setSeen((current) => ({ ...current, ...found }));
-                if (knownSets.size > 0) keepSets();
-                setPicking(null);
+                closePicker(() => {
+                  sides[picking][1](kept.map(({ replaces: _r, ...pick }) => pick));
+                  setSeen((current) => ({ ...current, ...found }));
+                  if (knownSets.size > 0) keepSets();
+                });
               }}
             />
           ) : null

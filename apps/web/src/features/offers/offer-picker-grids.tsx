@@ -42,13 +42,13 @@ function narrowedEmpty(
   filters: Filters,
   view: PickerView,
   onFilters: (filters: Filters) => void,
-  matchTitle: string,
+  match: { title: string; off: string },
   matchLocked = false,
 ) {
   const { reason, turnOff } = emptyReason(filters, view, matchLocked);
   if (reason === "plain") return null;
   if (reason === "filtered") return { title: m.offer_picker_filtered() };
-  const title = reason === "hide" ? m.offer_picker_none_transferable() : matchTitle;
+  const title = reason === "hide" ? m.offer_picker_none_transferable() : match.title;
   return {
     title,
     action: turnOff ? (
@@ -59,7 +59,7 @@ function narrowedEmpty(
           reason === "hide" ? turnOffHide : () => onFilters({ ...filters, matchOnly: false })
         }
       >
-        {m.offer_picker_match_off()}
+        {reason === "hide" ? m.offer_picker_match_off() : match.off}
       </Button>
     ) : undefined,
   };
@@ -116,6 +116,7 @@ function PickerGrid({
   sourceActive = false,
   matchLabel,
   matchLocked = false,
+  matchDefault = false,
   defaultSortLabel,
   suggestedTitle,
   allTitle,
@@ -129,6 +130,7 @@ function PickerGrid({
   sourceActive?: boolean;
   matchLabel?: string;
   matchLocked?: boolean;
+  matchDefault?: boolean;
   defaultSortLabel: string;
   suggestedTitle?: string;
   allTitle?: string;
@@ -151,7 +153,11 @@ function PickerGrid({
         filters={filters}
         onChange={onFilters}
         source={source}
-        extraActive={(filters.matchOnly ? 1 : 0) + (sourceActive ? 1 : 0) + viewActiveCount(view)}
+        extraActive={
+          (filters.matchOnly === matchDefault ? 0 : 1) +
+          (sourceActive ? 1 : 0) +
+          viewActiveCount(view)
+        }
       >
         {matchLabel ? (
           <PickerSwitch
@@ -216,6 +222,7 @@ export function MineGrid({ to, name, give }: GridProps & { name: string; give: G
       }
       matchLabel={hasSwitch ? m.offer_picker_only_they_want() : undefined}
       matchLocked={locked}
+      matchDefault={hasSwitch}
       defaultSortLabel={m.offer_picker_sort_newest()}
       suggestedTitle={m.offer_picker_suggested()}
       allTitle={m.offer_picker_all_mine()}
@@ -224,9 +231,13 @@ export function MineGrid({ to, name, give }: GridProps & { name: string; give: G
           filters,
           view,
           setFilters,
-          give.keep === "post"
-            ? m.offer_picker_mine_none_wanted_post({ post: give.post })
-            : m.offer_picker_mine_none_wanted({ name }),
+          {
+            title:
+              give.keep === "post"
+                ? m.offer_picker_mine_none_wanted_post({ post: give.post })
+                : m.offer_picker_mine_none_wanted({ name }),
+            off: m.offer_picker_mine_show_all(),
+          },
           locked,
         ) ??
         (fromList ? { title: m.offer_picker_list_empty() } : { title: m.offer_picker_mine_empty() })
@@ -249,12 +260,10 @@ function theirsEmpty(
       hint: m.offer_picker_theirs_none_listed_hint(),
     };
   }
-  const narrowedTitle = narrowedEmpty(
-    filters,
-    view,
-    onFilters,
-    m.offer_picker_theirs_none_wanted({ name }),
-  );
+  const narrowedTitle = narrowedEmpty(filters, view, onFilters, {
+    title: m.offer_picker_theirs_none_wanted({ name }),
+    off: m.offer_picker_match_off(),
+  });
   if (narrowedTitle) return narrowedTitle;
   if (fromList) return { title: m.offer_picker_theirs_list_empty() };
   return {
@@ -288,7 +297,7 @@ export function TheirsGrid({
       query={query}
       filters={filters}
       onFilters={setFilters}
-      sourceActive={fromList !== undefined}
+      sourceActive={post === undefined && fromList !== undefined}
       source={
         lists.length > 0 && post === undefined ? (
           <PickerListSelect

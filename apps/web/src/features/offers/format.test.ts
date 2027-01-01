@@ -1,8 +1,9 @@
-import { describe, test } from "bun:test";
+import { afterEach, describe, test } from "bun:test";
 
 import type { OfferItemView, OfferPayload, OfferView, TradePayload } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
+import { overwriteGetLocale } from "@/paraglide/runtime";
 import { check } from "@/test/check";
 
 import {
@@ -11,10 +12,19 @@ import {
   goneMark,
   itemLabel,
   offerNotificationText,
-  offerSummary,
+  offerSides,
+  sideCount,
   tradeNotificationText,
 } from "./format";
 import type { Collections } from "./pick";
+
+afterEach(() => overwriteGetLocale(() => "en"));
+
+describe("sideCount", () => {
+  test("the number alone, and of 200 from 180", () => {
+    check([0, 179, 180, 200].map(sideCount)).toEqual(["0", "179", "180 of 200", "200 of 200"]);
+  });
+});
 
 describe("canFixCard", () => {
   const shown = (cancelReason: OfferView["cancelReason"], latest = true) =>
@@ -127,7 +137,7 @@ describe("tradeNotificationText, a reprint", () => {
   });
 });
 
-describe("offerSummary", () => {
+describe("offerSides", () => {
   const collections = fromPartial<Collections>({
     jiwoo: { artist: "triples", member: "JiWoo", season: "Atom01", collectionNo: "107Z" },
     seoyeon: { artist: "triples", member: "SeoYeon", season: "Atom01", collectionNo: "204Z" },
@@ -135,22 +145,51 @@ describe("offerSummary", () => {
   const item = (collectionSlug: string, extra: Partial<OfferItemView> = {}) =>
     fromPartial<OfferItemView>({ collectionSlug, objektId: "1", serial: 12, ...extra });
   const reprint = item("jiwoo", { objektId: "2", serial: 1270, reprint: true });
-  const summary = (give: OfferItemView[], get = [item("seoyeon", { serial: 537 })]) =>
-    offerSummary({ give, get, topup: null }, collections);
+  const sides = (give: OfferItemView[], get: OfferItemView[], topup: OfferView["topup"] = null) =>
+    offerSides({ give, get, topup }, collections);
+  const summary = (give: OfferItemView[], get = [item("seoyeon", { serial: 537 })]) => {
+    const { get: gets, give: gives } = sides(give, get);
+    return { get: gets.whole + gets.names, give: gives.whole + gives.names };
+  };
+  const money = (payer: "you" | "them", amount = "120.00", currency = "USD") =>
+    fromPartial<OfferView["topup"]>({ payer, amount, currency });
 
   test("marks a reprint and not an original", () => {
-    check(summary([reprint])).toBe("JiWoo A107Z (Reprint) ⇄ SeoYeon A204Z");
-    check(summary([item("jiwoo")])).toBe("JiWoo A107Z ⇄ SeoYeon A204Z");
+    check(summary([reprint])).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z (Reprint)" });
+    check(summary([item("jiwoo")])).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z" });
   });
 
   test("an ask for any copy has no mark", () => {
     const any = item("jiwoo", { objektId: null, serial: null });
-    check(summary([item("seoyeon")], [any])).toBe("SeoYeon A204Z ⇄ JiWoo A107Z");
+    check(summary([item("seoyeon")], [any])).toEqual({ get: "JiWoo A107Z", give: "SeoYeon A204Z" });
   });
 
   test("a reprint past the two names shown is only counted", () => {
     const give = [item("jiwoo"), item("seoyeon"), item("jiwoo"), reprint];
-    check(summary(give)).toBe("JiWoo A107Z, SeoYeon A204Z, +2 ⇄ SeoYeon A204Z");
+    check(summary(give)).toEqual({ get: "SeoYeon A204Z", give: "JiWoo A107Z, SeoYeon A204Z, +2" });
+  });
+
+  test("the amount stands before the names, apart from what may be cut", () => {
+    check(sides([item("jiwoo"), item("seoyeon")], [item("seoyeon")], money("you"))).toEqual({
+      get: { whole: "", names: "SeoYeon A204Z" },
+      give: { whole: "$120.00", names: ", JiWoo A107Z, SeoYeon A204Z" },
+    });
+    check(sides([], [item("seoyeon")], money("them", "1500000", "IDR")).get.names).toBe(
+      ", SeoYeon A204Z",
+    );
+  });
+
+  test("in Korean the names keep the space of the word that joins them", () => {
+    overwriteGetLocale(() => "ko");
+    check(sides([item("jiwoo")], [], money("you", "1500000", "KRW")).give).toEqual({
+      whole: "₩1,500,000",
+      names: " 및 JiWoo A107Z",
+    });
+  });
+
+  test("money alone, or nothing, is never cut", () => {
+    check(sides([], [item("seoyeon")], money("you")).give).toEqual({ whole: "$120.00", names: "" });
+    check(sides([], [item("seoyeon")]).give).toEqual({ whole: "Nothing", names: "" });
   });
 });
 

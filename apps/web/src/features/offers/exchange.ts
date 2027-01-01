@@ -149,8 +149,7 @@ export function needsYouCount(trade: Pick<Trade, "status" | "legs">) {
 }
 
 export function openingSide(trade: Pick<Trade, "status" | "legs">): OfferSide {
-  if (trade.status !== "in_progress") return "give";
-  const needs = (fromYou: boolean) =>
-    trade.legs.some((leg) => leg.fromYou === fromYou && legStatus(leg, false).needsYou);
-  return !needs(true) && needs(false) ? "get" : "give";
+  if (trade.status !== "in_progress") return "get";
+  const youGiveNeeds = trade.legs.some((leg) => leg.fromYou && legStatus(leg, false).needsYou);
+  return youGiveNeeds ? "give" : "get";
 }

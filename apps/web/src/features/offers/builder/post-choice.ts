@@ -28,6 +28,7 @@ type Choice = {
   tags?: PostTag[];
   number?: number;
   ratio?: PostRatio;
+  text?: string;
 };
 
 export function postChoicesOf(
@@ -63,12 +64,13 @@ export function postChoicesOf(
             {
               postId: post.postId,
               slug: post.lead,
-              name: list.name,
+              name: post.name ?? list.name,
               type: "want",
               want: null,
               buy: true,
               tags: post.tags,
               number: post.number,
+              ...(post.text && { text: post.text }),
             },
           ]
         : [];
@@ -79,13 +81,14 @@ export function postChoicesOf(
           {
             postId: post.postId,
             slug: post.lead,
-            name: list.name,
+            name: post.name ?? list.name,
             type: list.type,
             want: post.want,
             buy: false,
             tags: post.tags,
             number: post.number,
             ...(post.ratio && { ratio: post.ratio }),
+            ...(post.text && { text: post.text }),
           },
         ]
       : [];

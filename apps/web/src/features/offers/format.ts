@@ -2,6 +2,7 @@ import {
   type GoneObjekt,
   TRADE_EXPIRE_DAYS,
   type MineRow,
+  OFFER_SIDE_LIMIT,
   type OfferItemView,
   type OfferPayload,
   type OfferView,
@@ -25,6 +26,13 @@ import { getLocale } from "@/paraglide/runtime";
 
 import { timeLeft } from "./next-step";
 import type { Collections } from "./pick";
+
+const NEAR_LIMIT = OFFER_SIDE_LIMIT - 20;
+
+export function sideCount(count: number) {
+  const shown = formatCount(count);
+  return count < NEAR_LIMIT ? shown : m.offer_side_count({ count: shown, max: OFFER_SIDE_LIMIT });
+}
 
 export const offerNo = (id: number) => `O-${id}`;
 export const tradeNo = (id: number) => `T-${id}`;
@@ -76,18 +84,21 @@ export function topupAmount(topup: Pick<TopupView, "amount" | "currency">) {
   return formatCurrency(Number(topup.amount), topup.currency);
 }
 
-export function offerSummary(
+/** `whole` is never cut short; after an amount, `names` starts with the list's separator. */
+export function offerSides(
   offer: Pick<OfferView, "give" | "get" | "topup">,
   collections: Collections,
 ) {
   const side = (items: OfferItemView[], pays: boolean) => {
     const names = items.map((item) => reprintName(itemName(item, collections), item.reprint));
     const shown = names.length > 2 ? [...names.slice(0, 2), `+${names.length - 2}`] : names;
-    if (offer.topup && pays) shown.push(topupAmount(offer.topup));
-    return shown.length > 0 ? joinList(shown, "compact") : m.offer_side_nothing();
+    const amount = offer.topup && pays ? topupAmount(offer.topup) : "";
+    if (shown.length === 0) return { whole: amount || m.offer_side_nothing(), names: "" };
+    const all = joinList(amount ? [amount, ...shown] : shown, "compact");
+    return { whole: amount, names: all.slice(amount.length) };
   };
   const youPay = offer.topup?.payer === "you";
-  return `${side(offer.give, youPay)} ⇄ ${side(offer.get, !youPay)}`;
+  return { get: side(offer.get, !youPay), give: side(offer.give, youPay) };
 }
 
 export function offerStatusText(

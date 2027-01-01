@@ -5,7 +5,7 @@ import type { OfferAsk } from "@repo/api/schemas/offer-ask";
 
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
-import { belowRatioOf, builderAskText, cardAskText } from "./ask-text";
+import { belowRatioOf, builderAskText, cardAskText, givesNothing, postAsksText } from "./ask-text";
 
 const OFF = { on: false, amount: null, payer: "from" } as const;
 const WE_PAY = { on: true, amount: 10, payer: "from" } as const;
@@ -42,6 +42,15 @@ describe("builderAskText", () => {
     expect(count(3, THEY_PAY)).toBe("These for 5 of yours. You give 3, and they pay a top-up.");
   });
 
+  test("nothing given is left to the line above Send", () => {
+    expect(count(0, THEY_PAY)).toBe("These for 5 of yours.");
+    expect(inEach(() => count(0))).toEqual([
+      "These for 5 of yours.",
+      "이것들은 내 것 5개와 교환하는 조건입니다.",
+      "これらは、あなたの5点との交換です。",
+    ]);
+  });
+
   test("what they'd give, under You give", () => {
     expect(lines({ kind: "wants", wouldGive: 4, asked: 1 })).toEqual({
       give: "4 of theirs for these. You ask for 1.",
@@ -52,17 +61,27 @@ describe("builderAskText", () => {
     expect(wants(5, WE_PAY)).toBe("4 of theirs for these. You ask for 5, and you pay a top-up.");
   });
 
-  test("the post's ratio alone, the same with a top-up", () => {
+  test("no line for the post's ratio alone, with or without a top-up", () => {
     for (const topup of [OFF, WE_PAY, THEY_PAY]) {
-      expect(lines(ANY, { topup })).toEqual({ give: null, get: "Any 3 for 1 of yours." });
+      expect(lines(ANY, { topup })).toEqual({ give: null, get: null });
     }
+  });
+
+  test("the sum under You get goes while the line above Send says what is missing", () => {
+    expect(lines({ kind: "count", asked: 5, given: 2 }, { below: true })).toEqual({
+      give: null,
+      get: null,
+    });
+    expect(lines({ kind: "wants", wouldGive: 4, asked: 1 }, { below: true }).give).toBe(
+      "4 of theirs for these. You ask for 1.",
+    );
   });
 
   test("the one give told by name, the same with a top-up, beside a ratio or no line", () => {
     for (const topup of [OFF, WE_PAY]) {
       expect(lines(ANY, { topup, named: XINYU })).toEqual({
         give: "3 of theirs for your Xinyu 318Z.",
-        get: "Any 3 for 1 of yours.",
+        get: null,
       });
     }
     expect(lines(null, { named: XINYU }).give).toBe("3 of theirs for your Xinyu 318Z.");
@@ -70,9 +89,7 @@ describe("builderAskText", () => {
 
   test("one pick reads this one", () => {
     const one = { picks: { give: 1, get: 1 } };
-    expect(lines({ kind: "count", asked: 2, given: 0 }, one).get).toBe(
-      "This one for 2 of yours. You give 0.",
-    );
+    expect(lines({ kind: "count", asked: 2, given: 0 }, one).get).toBe("This one for 2 of yours.");
     expect(lines({ kind: "wants", wouldGive: 3, asked: 1 }, one).give).toBe(
       "3 of theirs for this one. You ask for 1.",
     );
@@ -101,14 +118,51 @@ describe("builderAskText", () => {
       "이것들은 내 것 5개와 교환하는 조건입니다. 내가 주는 것은 2개입니다.",
       "これらは、あなたの5点との交換です。あなたが渡すのは2点です。",
     ]);
-    expect(inEach(() => lines(ANY).get).slice(1)).toEqual([
-      "상대 것 아무거나 3개와 내 것 1개를 교환하는 조건입니다.",
-      "相手のどれでも3点と、あなたの1点との交換です。",
-    ]);
     expect(inEach(() => lines(null, { named: XINYU }).give).slice(1)).toEqual([
       "내 Xinyu 318Z의 조건은 상대 것 3개와의 교환입니다.",
       "あなたのXinyu 318Zは、相手の3点との交換です。",
     ]);
+  });
+});
+
+describe("postAsksText", () => {
+  test("from the sender's side, in each language", () => {
+    expect(inEach(() => postAsksText({ give: 1, get: 2 }))).toEqual([
+      "Give at least 2 for each 1 you get",
+      "받는 것 1개당 2개 이상 주는 조건입니다",
+      "受け取る1点につき、2点以上を渡す条件です",
+    ]);
+    expect(inEach(() => postAsksText({ give: 2, get: 1 }))).toEqual([
+      "Give at least 1 for any 2 you get",
+      "받는 것 2개당 1개 이상 주는 조건입니다",
+      "受け取る2点につき、1点以上を渡す条件です",
+    ]);
+    expect(inEach(() => postAsksText({ give: 1, get: 1 }))[0]).toBe(
+      "Give at least 1 for each 1 you get",
+    );
+  });
+});
+
+describe("givesNothing", () => {
+  const base = { picks: { get: 3, give: 0 }, topup: OFF, buying: false, heldRatio: false };
+
+  test("something asked, nothing given, no ratio held", () => {
+    expect(givesNothing(base)).toBe(true);
+    expect(givesNothing({ ...base, topup: THEY_PAY })).toBe(true);
+    for (const amount of [null, 0]) {
+      expect(givesNothing({ ...base, topup: { ...WE_PAY, amount } })).toBe(true);
+    }
+  });
+
+  test("not once something is given or paid, nor before anything is asked", () => {
+    expect(givesNothing({ ...base, picks: { get: 3, give: 1 } })).toBe(false);
+    expect(givesNothing({ ...base, topup: WE_PAY })).toBe(false);
+    expect(givesNothing({ ...base, picks: { get: 0, give: 0 } })).toBe(false);
+  });
+
+  test("not beside the line of a ratio, nor on a purchase", () => {
+    expect(givesNothing({ ...base, heldRatio: true })).toBe(false);
+    expect(givesNothing({ ...base, buying: true })).toBe(false);
   });
 });
 

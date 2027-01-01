@@ -53,7 +53,7 @@ import { setOfferLabel } from "./set-tiles";
 import { SideCompareContext } from "./side-compare-context";
 import { SideItemsSheet } from "./side-items-sheet";
 import { NoProfileOffer, type TradeContact } from "./trade-actions";
-import { PostRatioBadge, TradeSides } from "./trade-row";
+import { PostRatioWords, TradeSides } from "./trade-row";
 import { unringed } from "./unringed";
 
 function HidePostItem({ post, hidden }: { post: HidePostRef; hidden: boolean }) {
@@ -349,7 +349,9 @@ export function PostBlock({
                 side.role === "want" ? (
                   <OfferRuleNote rule={offerRule} inStrip ratio={loneRatio} />
                 ) : loneRatio ? (
-                  <PostRatioBadge ratio={loneRatio} className="self-start" />
+                  <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
+                    <PostRatioWords ratio={loneRatio} />
+                  </p>
                 ) : undefined
               }
             />

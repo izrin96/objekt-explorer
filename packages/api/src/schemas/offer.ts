@@ -387,6 +387,9 @@ export type PartnerPost = {
   tags?: PostTag[];
   number?: number;
   ratio?: PostRatio;
+  /** the post's own name; without it, it goes by its list's */
+  name?: string;
+  text?: string;
 };
 
 /** One of the partner's have or sale lists on Trade: a post the offer can be on. */
