@@ -16,6 +16,9 @@ import { groupItems } from "./copy-groups";
 import type { Collections } from "./pick";
 import { type PickerSelection, PickerSelectionContext } from "./picker-selection";
 
+/** A short phone has no room for the icon and the padding above a picker's empty title. */
+export const PICKER_EMPTY_CLASS = "max-sm:pt-2 max-sm:[&_[data-slot=empty-media]]:hidden";
+
 function usePickerSelection(): PickerSelection {
   const selection = use(PickerSelectionContext);
   if (!selection) throw new Error("CandidateGrid must be used within PickerSelectionContext");
@@ -93,6 +96,7 @@ function CandidateTiles({
           title={empty.title}
           hint={empty.hint}
           action={empty.action}
+          className={PICKER_EMPTY_CLASS}
         />
       </FadeScrollArea>
     );

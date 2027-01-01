@@ -92,7 +92,8 @@ objekt.collection_id IN (
 - **Not a `HAVING` on `g`.** `g` counts what the picker shows: one profile in the composer, and in You give only the copies that pass List, the wanted version and Hide not transferable. The extras count has to ignore all of those.
 - **`ownedGroupPage` gains `groupsWhere`,** applied in `g` and not in the final join, unlike `where`. `g` decides which collections exist, so the running count, the page cut, the cursor and `more` stay right, and the count is made once.
 - **`addCandidates`** reads the owner's linked addresses beside the list when `extrasOnly` is set, and passes `groupsWhere`.
-- **`mineCandidates`** has the addresses already. It passes `groupsWhere`, and adds the same condition to `narrow`, which "From your have lists" is read through. `objektIds` and `copiesOf` reads ignore the input, as they ignore `sort` and `transferableOnly` (`DEFAULT_VIEW`).
+- **`mineCandidates`** has the addresses already. It passes `groupsWhere`, and narrows "From your have lists" to the same collections. `objektIds` and `copiesOf` reads ignore the input, as they ignore `sort` and `transferableOnly` (`DEFAULT_VIEW`).
+- **The have-list read takes ids.** "From your have lists" is read after the page, so the same subquery there ran the count a second time and took the largest holder's first page over the limit. `mineCandidates` reads the extra collection ids beside the page and passes them to `narrow` as one array; the page itself keeps the subquery.
 - **Cursors do not change.** The switch is part of the query key, so changing it starts at the first page.
 - **Input.** `extrasOnly: z.boolean().optional()` on `addCandidatesInputSchema` and `pickerNarrowingSchema`. `theirs` ignores it.
 - **Indexes.** The inner read finds rows by owner through `idx_objekt_owner_collection_id` and reads the heap for `transferable`, as `g` does with Hide not transferable on.
@@ -125,7 +126,7 @@ The Korean and Japanese are drafts that no native reader has checked. Keys are p
 | `trade_composer_add_all_held` | You have all of these | 모두 보유하고 있습니다 | すべて持っています |
 | `offer_picker_only_extras` | Only extras | 중복만 | 重複のみ |
 | `offer_picker_none_extra` | No extras to show | 표시할 중복이 없습니다 | 表示できる重複はありません |
-| `offer_picker_none_extra_hint` | An extra is a collection you hold two or more times, over all your linked profiles, not counting copies that can't be transferred. | 연결된 모든 프로필을 합쳐 2개 이상 보유한 컬렉션만 표시합니다. 전송할 수 없는 것은 세지 않습니다. | 連携中のすべてのプロフィールを合わせて2枚以上所持しているコレクションだけを表示します。送付できないものは数えません。 |
+| `offer_picker_none_extra_hint` | Collections with two or more transferable copies, over all your linked profiles. | 연결된 모든 프로필을 합쳐 2개 이상 보유한 컬렉션만 표시합니다. 전송할 수 없는 것은 세지 않습니다. | 連携中のすべてのプロフィールを合わせて2枚以上所持しているコレクションだけを表示します。送付できないものは数えません。 |
 | `offer_picker_match_off` (exists) | Turn off | 끄기 | オフにする |
 
 The words for extras follow the site's own sort by number of copies (중복, 重複). A native reader should say whether collectors would rather read 여분 or ダブり.

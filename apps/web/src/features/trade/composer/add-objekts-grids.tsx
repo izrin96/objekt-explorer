@@ -17,12 +17,14 @@ import {
   pickerFiltered,
   toFilterSearch,
 } from "@/features/filters/picker-filters";
+import { focusPickerSwitch } from "@/features/filters/picker-switch";
 import { listEntriesOptions } from "@/features/list/queries";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { collectionName } from "@/features/objekt/collection-name";
 import { collectionOptions } from "@/features/objekt/queries";
 import { asReprint, reprintName } from "@/features/objekt/reprint";
 import { VirtualCardGrid } from "@/features/objekt/virtual-card-grid";
+import { PICKER_EMPTY_CLASS } from "@/features/offers/candidate-grid";
 import { candidateMatcher } from "@/features/offers/candidate-match";
 import { emptyReason, type PickerView, viewInput } from "@/features/offers/picker-view";
 import { turnOffHide } from "@/features/offers/use-picker-view";
@@ -119,6 +121,7 @@ export function StackGrid({
         <EmptyState
           icon={CardsThreeIcon}
           bordered={false}
+          className={PICKER_EMPTY_CLASS}
           title={
             reason === "extras"
               ? m.offer_picker_none_extra()
@@ -134,7 +137,14 @@ export function StackGrid({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={reason === "extras" ? onExtrasOff : turnOffHide}
+                onClick={
+                  reason === "extras"
+                    ? (event) => {
+                        focusPickerSwitch(event.currentTarget, m.offer_picker_only_extras());
+                        onExtrasOff();
+                      }
+                    : turnOffHide
+                }
               >
                 {m.offer_picker_match_off()}
               </Button>
@@ -148,6 +158,8 @@ export function StackGrid({
   return (
     <>
       <VirtualCardGrid
+        // a switched read can come from the cache, and starts at the top like a fresh one
+        key={String(view.onlyExtras)}
         sections={[{ title: null, items: tiles }]}
         getKey={({ stack }) => stack.slug}
         more={{

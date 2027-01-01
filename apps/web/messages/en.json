@@ -1978,7 +1978,7 @@
   "offer_picker_none_transferable": "Nothing transferable to show",
   "offer_picker_only_extras": "Only extras",
   "offer_picker_none_extra": "No extras to show",
-  "offer_picker_none_extra_hint": "An extra is a collection you hold two or more times, over all your linked profiles, not counting copies that can't be transferred.",
+  "offer_picker_none_extra_hint": "Collections with two or more transferable copies, over all your linked profiles.",
   "offer_picker_mine_none_wanted": "You hold nothing on {name}'s want lists",
   "offer_picker_mine_none_wanted_post": "You hold nothing on the want list of {post}",
   "offer_picker_mine_show_all": "Show all my objekts",

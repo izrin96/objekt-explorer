@@ -5,12 +5,13 @@ import { reprintField } from "@repo/lib/reprint";
 import { isSerialEstimated, shownSerial } from "@repo/lib/serial";
 import { and, eq, inArray } from "drizzle-orm";
 
+import { isExtra } from "../../lib/picker-extras-sql";
 import { memberRanks } from "../../lib/picker-sort";
 import type { AddCandidatesInput, AddCandidatesPage } from "../../schemas/list";
 import { getArtists } from "../artist";
 import { anchoredSerialIds } from "../objekt/serial-anchored";
 import { linkedAddresses } from "../offer/core";
-import { collectionsOf, isExtra, ownedGroupPage } from "../offer/picker/shared";
+import { collectionsOf, ownedGroupPage } from "../offer/picker/shared";
 import { findOwnedList } from "./read";
 
 const EMPTY: AddCandidatesPage = { items: [], collections: {}, nextCursor: null };

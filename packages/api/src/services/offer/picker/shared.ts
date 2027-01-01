@@ -378,20 +378,6 @@ type OwnedNarrowing = {
   where?: SQL;
 };
 
-/** The objekt's collection is held twice or more, transferable, over all the addresses together. */
-export function isExtra(addresses: string[]) {
-  const held = alias(objekts, "held");
-  return inArray(
-    objekts.collectionId,
-    indexer
-      .select({ id: held.collectionId })
-      .from(held)
-      .where(and(inArray(held.owner, addresses), eq(held.transferable, true)))
-      .groupBy(held.collectionId)
-      .having(sql`count(*) >= 2`),
-  );
-}
-
 /** What the addresses hold, narrowed; the callers add ordering and limits. */
 export function ownedQuery(
   addresses: string[],

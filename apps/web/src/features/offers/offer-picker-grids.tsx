@@ -7,7 +7,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PickerFilterBar } from "@/features/filters/picker-filter-bar";
 import { NO_PICKER_FILTERS } from "@/features/filters/picker-filters";
-import { PickerSwitch } from "@/features/filters/picker-switch";
+import { focusPickerSwitch, PickerSwitch } from "@/features/filters/picker-switch";
 import { PickerViewControls } from "@/features/filters/picker-view-controls";
 import { SingleSelect } from "@/features/filters/single-select";
 import { listOption } from "@/features/list/list-option";
@@ -52,11 +52,18 @@ function narrowedEmpty(
     return {
       title: m.offer_picker_none_extra(),
       hint: m.offer_picker_none_extra_hint(),
-      action: (
-        <Button variant="outline" size="sm" onClick={onExtrasOff}>
+      action: onExtrasOff ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(event) => {
+            focusPickerSwitch(event.currentTarget, m.offer_picker_only_extras());
+            onExtrasOff();
+          }}
+        >
           {m.offer_picker_match_off()}
         </Button>
-      ),
+      ) : undefined,
     };
   }
   if (reason === "filtered") return { title: m.offer_picker_filtered() };
@@ -186,6 +193,8 @@ function PickerGrid({
         {viewSwitch}
       </PickerFilterBar>
       <CandidateGrid
+        // a switched read can come from the cache, and starts at the top like a fresh one
+        key={String(view.onlyExtras)}
         {...pagedGridProps(query, items.length + allSuggested.length)}
         sections={pickerSections({
           items,

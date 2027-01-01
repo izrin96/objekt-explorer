@@ -15,6 +15,7 @@ import {
   wantCountsOf,
   wantGroups,
 } from "../../../lib/offer-rules";
+import { extraCollections, inCollections, isExtra } from "../../../lib/picker-extras-sql";
 import { byCollectionNo, cursorFor, memberRanks, rankOf } from "../../../lib/picker-sort";
 import { unique } from "../../../lib/unique";
 import {
@@ -41,7 +42,6 @@ import {
   candidatesPage,
   collectionWhere,
   collectionsOf,
-  isExtra,
   ownedGroupPage,
   ownedPage,
   ownedQuery,
@@ -162,7 +162,8 @@ export async function mineCandidates(
   // in the `where`, so pages, counts and the cursor stay right
   const fitting = await fittingWhere(addresses, keptSlugs, wantedKeys);
 
-  const [{ page, nextCursor }, haveEntries] = await Promise.all([
+  const readsHave = !after && fromList === undefined && objektIds === undefined;
+  const [{ page, nextCursor }, haveEntries, haveExtras] = await Promise.all([
     copiesOf
       ? copiesRead(addresses, { filters, slugs: copiesOf, where: and(fromWhere, fitting) })
       : (objektIds ? ownedPage : ownedGroupPage)(addresses, after, {
@@ -178,7 +179,7 @@ export async function mineCandidates(
           ...(ranks && { order: { sort: "collectionNo", ranks } }),
           ...(groups && { first: groups.byHand }),
         }),
-    after || fromList !== undefined || objektIds !== undefined
+    !readsHave
       ? []
       : db
           .select({
@@ -190,6 +191,12 @@ export async function mineCandidates(
           .innerJoin(lists, eq(lists.id, listEntries.listId))
           .where(and(eq(lists.userId, me), boundOfferList))
           .orderBy(listEntries.id),
+    // the have-list read takes ids: a second run of the subquery would follow the page's
+    extrasOnly && readsHave
+      ? indexer
+          .execute<{ collection_id: string }>(extraCollections(addresses).getSQL())
+          .then(({ rows }) => rows.map((row) => row.collection_id))
+      : undefined,
   ]);
 
   const mine = new Set(addresses);
@@ -198,7 +205,7 @@ export async function mineCandidates(
     copiesOf ? slugIn(copiesOf) : undefined,
     hideUntransferable,
     fitting,
-    extras,
+    haveExtras && inCollections(haveExtras),
   );
   const [haveTokens, haveCopies] = await Promise.all([
     fetchObjekts(
