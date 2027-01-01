@@ -20,6 +20,7 @@ import {
   UNREAD_COUNT_CAP,
 } from "../../schemas/chat";
 import { dealOf } from "../../schemas/chat-deal";
+import type { OfferStatus } from "../../schemas/offer";
 import { loadIdentities } from "../account/identities";
 import { toPublicUser } from "../profile";
 import { reputationOf } from "../reputation";
@@ -52,6 +53,7 @@ type ConversationListRow = {
   body: string | null;
   card: unknown;
   offer_id: number | null;
+  offer_status: OfferStatus | null;
   unsent: boolean | null;
   created_at: string | null;
   incoming_id: string | null;
@@ -74,7 +76,7 @@ export async function fetchPartners(userIds: string[]) {
 
 async function selectConversationRows(me: string, scope: ReturnType<typeof sql>, limit: number) {
   const result = await db.execute<ConversationListRow>(sql`
-    SELECT page.*, ctx.card AS context_card, (
+    SELECT page.*, last_offer.status AS offer_status, ctx.card AS context_card, (
       -- \`message_conversation_id_idx\` walks only the unread tail, at most the cap
       SELECT count(*)::int FROM (
         SELECT 1 FROM message u
@@ -109,6 +111,7 @@ async function selectConversationRows(me: string, scope: ReturnType<typeof sql>,
     ORDER BY coalesce(c.last_message_at, c.created_at) DESC, c.id DESC
     LIMIT ${limit}
     ) page
+    LEFT JOIN offer last_offer ON last_offer.id = page.offer_id
     -- after the LIMIT, so only the page's rows look; a card further back than the recent
     -- messages isn't worth walking a long text-only history for
     LEFT JOIN LATERAL (
@@ -161,6 +164,7 @@ async function toConversationRows(me: string, page: ConversationListRow[]) {
           body: row.unsent ? null : row.body,
           card: lastCard.objekt ? "objekt" : lastCard.post ? "post" : null,
           offerId: row.offer_id,
+          offerStatus: row.offer_status,
           createdAt: new Date(last.createdAt).toISOString(),
           unsent: row.unsent === true,
         },

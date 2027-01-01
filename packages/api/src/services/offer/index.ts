@@ -23,6 +23,7 @@ import {
   validateShape,
 } from "../../lib/offer-rules";
 import { scanMessage } from "../../lib/scam-patterns";
+import { unique } from "../../lib/unique";
 import { publishNotify } from "../../realtime";
 import { type FlagCategory } from "../../schemas/chat";
 import { type CreateOfferInput, type OfferRefusal, OPEN_OFFER_LIMIT } from "../../schemas/offer";
@@ -59,7 +60,7 @@ import {
 } from "./core";
 import { fixAtSend, newestOfferId, refuseSuperseded } from "./fix-grants";
 import { type ItemRow, type Side, checkItems } from "./items";
-import { partyNames, writeNotes } from "./notes";
+import { partyNames, readAnsweredNote, writeNotes } from "./notes";
 import {
   counteredAsks,
   counteredGives,
@@ -470,6 +471,7 @@ async function sendOffer(
         listed,
       });
 
+      const read = effect === "counter" ? await readAnsweredNote(tx, me, conversationId) : [];
       const notified = await writeNotes(tx, [
         ...expiredNotes,
         {
@@ -485,7 +487,7 @@ async function sendOffer(
           },
         },
       ]);
-      return { offerId, conversationId, created, notified };
+      return { offerId, conversationId, created, notified: unique([...read, ...notified]) };
     })
     .catch(async (error: unknown) => {
       await releaseSlot();
@@ -524,7 +526,8 @@ export async function respondToOffer(me: string, offerId: number, action: "decli
       refuseAction(fresh!, me, action, new Date());
       refuseOffer("not_open");
     }
-    return writeNotes(tx, [
+    const read = action === "decline" ? await readAnsweredNote(tx, me, row.conversationId) : [];
+    const written = await writeNotes(tx, [
       {
         type: "offer",
         userId: partnerId,
@@ -538,6 +541,7 @@ export async function respondToOffer(me: string, offerId: number, action: "decli
         },
       },
     ]);
+    return [...read, ...written];
   });
 
   await publishTouched(
