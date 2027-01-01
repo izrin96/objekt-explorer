@@ -286,13 +286,12 @@ export function offerNotificationText(
   }
 }
 
-/** From 1 to 24 hours, whole hours rounded up as `leftLabel` does: the Inbox row and the strip show that beside it. */
 export function expiresLabel(iso: string, now: number) {
   const at = new Date(iso).getTime();
-  const hours = (at - now) / HOUR_MS;
+  const { unit, value } = timeLeft(iso, now);
   const time =
-    hours > 1 && hours < 24
-      ? relativeTime(now + Math.ceil(hours) * HOUR_MS, now, "hour")
+    unit === "hour" && at - now > HOUR_MS
+      ? relativeTime(now + value * HOUR_MS, now, "hour")
       : relativeTime(at, now, "day");
   return m.offer_expires_in({ time });
 }

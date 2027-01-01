@@ -29,7 +29,7 @@ A payload's `post` names the one `trade_post` its matches came from: a number fo
 
 A cancelled offer's payload may carry `gone`: for each person whose objekts ended the offer, the reader's own first, the first objekt in the offer's order and how many `more`. `offerNotes` builds it from the items the cancel marked (`docs/offers.md`, What ended a cancelled offer), with the serial as it was shown then. It is absent on older rows and when nobody can be named; both read the general reason. `listNotifications` loads the collections of `gone` too, since its objekt need not be among the three in `objekts`.
 
-`listNotifications` reads whether each offer on the page can still be answered and returns it as `open` (`openOffers`). It is never stored, and a row without it keeps Review, so a tab and a server of different releases work together. Answering an offer notifies only the other party, so accept, decline and counter also mark the answerer's unread note of that conversation read, in the same transaction (`readAnsweredNote`).
+`listNotifications` reads whether each offer on the page can still be answered and returns it as `open` (`openOffers`). It is never stored, and a row without it keeps Review, so a tab and a server of different releases work together. Answering an offer notifies only the other party, so accept, decline and counter also mark the answerer's unread note of that conversation read, in the same transaction (`markAnsweredNoteRead`).
 
 ## Trade notes
 

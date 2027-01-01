@@ -16,7 +16,7 @@ import { cancelledColumns, endedByAccept } from "./cancel";
 import { linkedAddresses, lockParties, refuseOffer, refuseUnsafe, refuseUnsafeIn } from "./core";
 import { markTraded } from "./gone";
 import { type Side, checkItems, refuseCopyShortfall } from "./items";
-import { partyNames, readAnsweredNote, writeNotes } from "./notes";
+import { partyNames, markAnsweredNoteRead, writeNotes } from "./notes";
 import {
   findOffer,
   lockConversation,
@@ -185,7 +185,7 @@ export async function acceptOffer(me: string, offerId: number) {
           tx,
         )
       : name;
-    const read = await readAnsweredNote(tx, me, row.conversationId);
+    const read = await markAnsweredNoteRead(tx, me, row.conversationId);
     const notified = await writeNotes(tx, [
       {
         type: "offer",

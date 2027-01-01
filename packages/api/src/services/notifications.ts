@@ -284,7 +284,6 @@ export function unreadNotificationCount(userId: string) {
   );
 }
 
-/** The unread count of each bell tab; sanction and connection notices are in neither. */
 export async function unreadNotificationTabs(userId: string) {
   const rows = await db
     .select({ type: notification.type, count: count() })

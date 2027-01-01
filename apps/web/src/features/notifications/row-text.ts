@@ -103,7 +103,6 @@ export function alertReasonLabel(notification: Pick<ListNotification, "type" | "
         ? m.notification_reason_wants_to_buy()
         : m.notification_reason_sale();
     case "swap":
-      // with several matches the headline already says the reader can swap
       return notification.payload.count > 1 ? null : m.notification_reason_swap();
     default:
       return null;

@@ -94,8 +94,7 @@ export async function writeNotes(tx: Tx, notes: Note[]): Promise<string[]> {
   return unique(kept.map((note) => note.userId));
 }
 
-/** Marks the user's note of an offer they just answered read: the answer itself notifies only the other party. */
-export async function readAnsweredNote(tx: Tx, userId: string, conversationId: number) {
+export async function markAnsweredNoteRead(tx: Tx, userId: string, conversationId: number) {
   const rows = await tx
     .update(notification)
     .set({ readAt: sql`now()` })

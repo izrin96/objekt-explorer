@@ -60,7 +60,7 @@ import {
 } from "./core";
 import { fixAtSend, newestOfferId, refuseSuperseded } from "./fix-grants";
 import { type ItemRow, type Side, checkItems } from "./items";
-import { partyNames, readAnsweredNote, writeNotes } from "./notes";
+import { partyNames, markAnsweredNoteRead, writeNotes } from "./notes";
 import {
   counteredAsks,
   counteredGives,
@@ -471,7 +471,7 @@ async function sendOffer(
         listed,
       });
 
-      const read = effect === "counter" ? await readAnsweredNote(tx, me, conversationId) : [];
+      const read = effect === "counter" ? await markAnsweredNoteRead(tx, me, conversationId) : [];
       const notified = await writeNotes(tx, [
         ...expiredNotes,
         {
@@ -526,7 +526,7 @@ export async function respondToOffer(me: string, offerId: number, action: "decli
       refuseAction(fresh!, me, action, new Date());
       refuseOffer("not_open");
     }
-    const read = action === "decline" ? await readAnsweredNote(tx, me, row.conversationId) : [];
+    const read = action === "decline" ? await markAnsweredNoteRead(tx, me, row.conversationId) : [];
     const written = await writeNotes(tx, [
       {
         type: "offer",

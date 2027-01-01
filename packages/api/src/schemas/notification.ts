@@ -127,7 +127,6 @@ export const notificationSchema = z.discriminatedUnion("type", [
   }),
   offerNoteSchema.extend({
     ...groupFields(offerNoteSchema),
-    /** whether the offer can still be answered; read live when the bell lists, never stored */
     open: z.boolean().optional(),
   }),
   tradeNoteSchema.extend(groupFields(tradeNoteSchema)),
