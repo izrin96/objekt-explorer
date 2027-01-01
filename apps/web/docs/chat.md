@@ -9,3 +9,7 @@
 `stores/chat-draft.ts` holds each conversation's unsent body, reply and handed-over card, in memory only. A failed send restores its text in the send mutation's `onError`, since the per-call one is lost when the thread unmounts. Every retry carries the same `clientId`, so the server posts the message once; editing the text or changing the reply starts a new one.
 
 Only Trade attaches a post card (`kind: "post"` in `features/chat/attachment.ts`): a row's Message, addressed to the row's lead post or the page's post, and Message about this post, addressed to that post. The first-line suggestion follows `view.match`, the person's whole match even on one post's card.
+
+## Thread position
+
+`features/chat/thread/thread.tsx` keeps a conversation at its end while it grows. Day labels inserted at hydration make the browser's scroll anchoring fire `onScroll` away from the end, so only a scroll up (a lower `scrollTop` than the last one) stops the following. The jump to the New line turns it off itself, as its own scroll event can read higher than the last.

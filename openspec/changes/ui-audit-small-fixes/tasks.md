@@ -35,4 +35,5 @@
 
 ## 4. Close
 
-- [ ] 4.1 Update `apps/web/docs/{trade,offers,chat}.md` where a fix leaves a trap, or state that none changed.
+- [x] 4.1 Update `apps/web/docs/{trade,offers,chat}.md` where a fix leaves a trap, or state that none changed.
+  Done: chat.md gained the thread-position trap; trade.md and offers.md need none.
