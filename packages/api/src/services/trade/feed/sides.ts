@@ -115,11 +115,6 @@ export async function fetchListMatches(viewerId: string, listId: number) {
   };
 }
 
-/**
- * Market's Show my matches: the collections on the viewer's want lists that a listing answers,
- * those open to buying, as a sale list rings them, with the lists each is on. One wanted in one
- * version needs a listed copy of that version.
- */
 export async function fetchMarketMatches(viewerId: string) {
   const viewer = await fetchViewer(viewerId);
   const listed = await fetchListedKeys(exactSlugsOf(viewer.saleWant));

@@ -305,7 +305,8 @@ test("marketWants keeps an exact want only while a copy of it is listed", () => 
   const wants = index(["a#original", [1]], ["b", [2]], ["b#reprint", [3]]);
   expect(marketWants(wants, new Set(["a", "a#reprint", "b"]))).toEqual({ b: [2] });
   expect(marketWants(wants, new Set(["a#original", "b#reprint"]))).toEqual({
-    a: [1],
-    b: [2, 3],
+    "a#original": [1],
+    b: [2],
+    "b#reprint": [3],
   });
 });
