@@ -56,7 +56,7 @@ function SetNoteForm({
         event.preventDefault();
         if (disabled || setNote.isPending) return;
         setNote.mutate(
-          { slug, entryIds: objekts.map((objekt) => objekt.entryId!), note },
+          { slug, entryIds: objekts.map((objekt) => objekt.entryId), note },
           { onSuccess: onDone },
         );
       }}
