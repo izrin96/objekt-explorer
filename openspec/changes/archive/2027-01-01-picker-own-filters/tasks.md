@@ -30,3 +30,4 @@ Three steps. Each ships alone: merge and deploy one before or without the next. 
 
 - Archive only after step 3 is merged. Steps 1 and 2 can be merged and deployed while the change stays open.
 - After step 3, take filters 1 to 3 out of "Picker filters when adding objekts to a list" in the owner's backlog, and leave the Original or RS filter.
+- Archived on 2027-01-01 with 3.5 open, as the owner decided: live since 13:23 UTC that day, and looked at on production in You give at 1280 and 390 px (4 collections left, each with 2 serials). The scenarios listed under 3.5 as not seen stay unseen.
