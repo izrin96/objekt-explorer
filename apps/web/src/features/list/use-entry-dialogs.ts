@@ -10,6 +10,8 @@ export function useEntryDialogs() {
   const [countTarget, setCountTarget] = useState<ListObjekt[]>([]);
   const [versionTarget, setVersionTarget] = useState<ListObjekt[]>([]);
   const [removeTarget, setRemoveTarget] = useState<ListObjekt[]>([]);
+  const [noteTarget, setNoteTarget] = useState<ListObjekt[]>([]);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
   const [ratioOpen, setRatioOpen] = useState(false);
   const [countOpen, setCountOpen] = useState(false);
@@ -31,6 +33,11 @@ export function useEntryDialogs() {
   const openRatio = useCallback((objekts: ListObjekt[]) => {
     setRatioTarget(looseOf(objekts));
     setRatioOpen(true);
+  }, []);
+
+  const openNote = useCallback((objekts: ListObjekt[]) => {
+    setNoteTarget(objekts);
+    setNoteOpen(true);
   }, []);
 
   const openCount = useCallback((objekts: ListObjekt[]) => {
@@ -65,6 +72,8 @@ export function useEntryDialogs() {
     set: { open: setOpen, onOpenChange: setSetOpen, ...setTarget },
     openPrice,
     openRatio,
+    openNote,
+    note: { open: noteOpen, onOpenChange: setNoteOpen, objekts: noteTarget },
     openCount,
     openRemove,
     openVersion,

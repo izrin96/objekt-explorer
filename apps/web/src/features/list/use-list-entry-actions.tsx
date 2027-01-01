@@ -2,6 +2,7 @@ import {
   ArrowsClockwiseIcon,
   CurrencyDollarIcon,
   LinkBreakIcon,
+  NoteIcon,
   PencilSimpleIcon,
   ScalesIcon,
   StackIcon,
@@ -38,9 +39,11 @@ export function useListEntryActions({
   canRatio,
   canCount,
   canSet,
+  canNote,
   comparing,
   openPrice,
   openRatio,
+  openNote,
   openCount,
   openRemove,
   openVersion,
@@ -53,9 +56,11 @@ export function useListEntryActions({
   canRatio: boolean;
   canCount: boolean;
   canSet: boolean;
+  canNote: boolean;
   comparing: boolean;
   openPrice: (objekts: ListObjekt[]) => void;
   openRatio: (objekts: ListObjekt[]) => void;
+  openNote: (objekts: ListObjekt[]) => void;
   openCount: (objekts: ListObjekt[]) => void;
   openRemove: (objekts: ListObjekt[]) => void;
   openVersion: (objekts: ListObjekt[]) => void;
@@ -182,6 +187,12 @@ export function useListEntryActions({
               {m.want_version_set()}
             </MenuItem>
           ) : null}
+          {canNote && !comparing ? (
+            <MenuItem onClick={() => openNote(objekts)}>
+              <NoteIcon />
+              {m.note_set()}
+            </MenuItem>
+          ) : null}
           {isOwner && !comparing ? (
             <>
               <MenuSeparator />
@@ -199,10 +210,12 @@ export function useListEntryActions({
       canPrice,
       canRatio,
       canCount,
+      canNote,
       sets,
       comparing,
       editPrice,
       openRatio,
+      openNote,
       openCount,
       openRemove,
       editVersion,
@@ -257,6 +270,15 @@ export function useListEntryActions({
             label: m.want_version_set(),
             icon: <ArrowsClockwiseIcon />,
             onClick: () => editVersion(targets),
+          },
+        ]
+      : []),
+    ...(canNote && !comparing
+      ? [
+          {
+            label: m.note_set(),
+            icon: <NoteIcon />,
+            onClick: () => openNote(targets),
           },
         ]
       : []),

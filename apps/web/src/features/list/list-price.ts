@@ -5,6 +5,8 @@ import type { ListObjekt } from "@repo/lib/types/objekt";
 import { formatCurrency } from "@/features/settings/currency-format";
 import { m } from "@/paraglide/messages";
 
+import { noteOf } from "./entry-note";
+
 export type StackAsk = { price?: { min: number; max: number }; qyop?: boolean };
 
 export function stackPriceText(ask: StackAsk, format: (amount: number) => string) {
@@ -43,8 +45,6 @@ export function convertedAskText(
   if (min === null || max === null) return undefined;
   return min === max ? min : `${min}–${max}`;
 }
-
-const noteOf = ({ note }: Pick<ListObjekt, "note">) => note?.trim() || null;
 
 const termsKey = (entry: EntryTerms) =>
   JSON.stringify([entry.isQyop || entry.price, noteOf(entry)]);

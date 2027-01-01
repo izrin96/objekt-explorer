@@ -56,12 +56,12 @@ describe("entrySetView", () => {
     ]);
   });
 
-  test("names each different note of a sale once", () => {
+  test("names each different note once, on a sale and a have list", () => {
     const noted = ["PF only", null, "PF only"].map((note, i) =>
       entry(101 + i, { id: 1, size: 3 }, note),
     );
 
     expect(entrySetView(noted, sale).notes).toEqual(["PF only"]);
-    expect(entrySetView(noted, swap).notes).toEqual([]);
+    expect(entrySetView(noted, swap).notes).toEqual(["PF only"]);
   });
 });
