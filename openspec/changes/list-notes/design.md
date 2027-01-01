@@ -44,6 +44,7 @@ All entries of a tile hold the note, as they do the ratio. So:
 | Set count lowered, or a trade delivers one | the rest keep it; it goes with the last |
 | Set version to one version | each entry keeps its own; one without takes the oldest |
 | Set version to Both | each tile has the note of the tile it came from |
+| Set version to Both, onto a tile already there | a copy that moves takes that tile's note, or none |
 
 Entries of one tile can still differ: Set version merged two noted tiles, or the notes are from before this change. The tile then shows each distinct note once, oldest first. Picking a winner would delete words the owner wrote. Set note makes them one. While they differ, a lowered count or a delivery takes an entry's own note with it, as it takes its ratio.
 

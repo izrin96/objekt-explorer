@@ -58,6 +58,16 @@ Every writer of a side takes `lockList` before it reads the rows, or two adds at
 - Nothing shown to either side says that the other version was left out.
 - **Compare has its own rule** (`lib/compare-version.ts`), since either side of it can be a have list. An entry with no version matches either there, also on an unbound sale list; a copy too new to be marked matches only such an entry, or another copy as new.
 
+## Notes
+
+`list_entries.note` is the owner's words on one entry, on a list of any type. Nothing may decide by it: matching, alerts, ranking and offers never read it. A rule's row holds none.
+
+On a sale list it is part of the ask, so only the writers of an ask set it (Versions, above), and `list.setNote` refuses a sale list. On the other types `list.setNote` is the only way to change one that is there; an import sets it on the entries it adds and never on one already listed.
+
+On a want list the note belongs to the tile, one collection in one version, though every row holds it. So whatever adds a row to a tile gives it the tile's oldest note (`lib/want-count.ts`), and `setEntryNote` writes the whole tile, not only the ids sent. The rows of a tile can still differ, after Set version made two tiles one or from before this: the tile shows each, and no writer picks a winner. A row that Set version moves onto a tile already there takes that tile's note, none included.
+
+A copy of a list carries notes between all types (`buildCopyRows`, `lib/list-copy.ts`). Where several entries become one, or share a want tile or an ask, only a note they all had goes along: "small dent" is about one copy and must not come to describe the others.
+
 ## Want count
 
 "Want 3" of a collection is three hand-added `list_entries` rows of it on the want list: same `list_id` and `collection_slug`, same `version`, null `objekt_id` and `rule_id`. No column holds the number, so matching, alerts, Trade tiles, the CSV and `/api/v1` read it as they read any rows. The most is `WANT_COUNT_MAX` (20), over a collection's versions together. A rule's row for the same collection adds nothing to the number, and nothing sets or lowers it.

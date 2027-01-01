@@ -40,7 +40,7 @@ Built by the `ui-builder` agent, with the `better-writing` skill for text in Eng
 ## 7. Whole change
 
 - [ ] 7.1 Go through every scenario of the four spec deltas against the running app or its test, and fix what differs. Verify: a list of scenarios with how each was checked; `bun run check` passes.
-- [ ] 7.2 Update `packages/api/docs/lists.md` (notes: who writes them, want tiles, copies, import), `packages/api/docs/trade.md` and `apps/web/docs/trade.md` where they say what sale sides alone carry, and the `AGENTS.md` of each touched package, or state that none changed. Verify: `openspec validate list-notes --strict`; Gate.
+- [x] 7.2 Update `packages/api/docs/lists.md` (notes: who writes them, want tiles, copies, import), `packages/api/docs/trade.md` and `apps/web/docs/trade.md` where they say what sale sides alone carry, and the `AGENTS.md` of each touched package, or state that none changed. Verify: `openspec validate list-notes --strict`; Gate.
 
 ## Workflow follow-up
 
