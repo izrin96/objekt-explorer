@@ -2684,6 +2684,8 @@
   "api_errors_list_rule_limit": "1つのリストのルールは20個までです",
   "api_errors_list_ratio_list_type": "比率を設定できるのは所持リストと希望リストだけです",
   "api_errors_list_ratio_entry": "ルールのオブジェクトはルールの比率に従います。自分で追加したオブジェクトを選んでください。",
+  "api_errors_list_note_list_type": "販売リストのメモは「価格を設定」で入力します",
+  "api_errors_list_note_entry": "一部が変更されました。再読み込みしてからもう一度お試しください。",
   "api_errors_list_count_list_type": "枚数を設定できるのは希望リストだけです",
   "api_errors_list_count_entry": "枚数を設定できるのは、自分でリストに追加したオブジェクトだけです。",
   "api_errors_list_count_versions": "OriginalとRSは合わせて{max}枚までです。",

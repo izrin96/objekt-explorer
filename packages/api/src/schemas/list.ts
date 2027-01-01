@@ -447,6 +447,18 @@ export const setRatioInputSchema = z.object({
   ratio: tradeRatioSchema.nullable(),
 });
 
+/** Set note on a have, want or general list's own entries; a blank one removes it. */
+export const setNoteInputSchema = z.object({
+  slug: z.string(),
+  entryIds: z.int32().positive().array().min(1).max(50000),
+  note: z
+    .string()
+    .trim()
+    .max(255)
+    .refine((note) => !note.includes("\0"))
+    .transform((note) => note || null),
+});
+
 const askSchema = z.object({
   price: z.number().min(0).nullable(),
   isQyop: z.boolean(),
@@ -528,6 +540,8 @@ export const LIST_REFUSALS = [
   "list_rule_limit",
   "list_ratio_list_type",
   "list_ratio_entry",
+  "list_note_list_type",
+  "list_note_entry",
   "list_count_list_type",
   "list_count_entry",
   "list_count_versions",

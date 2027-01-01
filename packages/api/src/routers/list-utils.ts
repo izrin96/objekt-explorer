@@ -12,6 +12,7 @@ import {
   listExportInputSchema,
   makeSetsInputSchema,
   setCountInputSchema,
+  setNoteInputSchema,
   setRatioInputSchema,
   setVersionInputSchema,
   setVersionPricesInputSchema,
@@ -27,6 +28,7 @@ import {
   setEntryPrices,
   readCollections,
   setEntryRatio,
+  setEntryNote,
 } from "../services/list/entries";
 import { fetchPartialOwnedListCollections } from "../services/list/entry-view";
 import { exportListCsv } from "../services/list/export";
@@ -183,6 +185,22 @@ export const listUtils = {
         refuse("BAD_REQUEST", "list_ratio_list_type", "Only have and want lists take a ratio");
       }
       await setEntryRatio(list.id, entryIds, ratio);
+    },
+  ),
+
+  /** Not a bump, as `setRatio`. */
+  setNote: authed.input(setNoteInputSchema).handler(
+    async ({
+      input: { slug, entryIds, note },
+      context: {
+        session: { user },
+      },
+    }) => {
+      const list = await findHeldList(slug, user.id);
+      if (list.listType === "sale") {
+        refuse("BAD_REQUEST", "list_note_list_type", "A sale list's note is set with its price");
+      }
+      await setEntryNote(list, entryIds, note);
     },
   ),
 

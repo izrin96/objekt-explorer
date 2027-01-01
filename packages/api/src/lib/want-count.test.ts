@@ -5,6 +5,7 @@ import {
   firstCollections,
   fitWants,
   receivedRows,
+  sameTileIds,
   stillWantedRows,
   versionChange,
 } from "./want-count";
@@ -452,5 +453,99 @@ describe("stillWantedRows", () => {
       row(2, "reprint", "reprint"),
     ];
     expect(stillWantedRows(rows).map((line) => line.version)).toEqual(["original", "reprint"]);
+  });
+});
+
+describe("the note of a want tile", () => {
+  const noted = (id: number, note: string | null, version: Version = null) => ({
+    ...wantRow(id, version),
+    note,
+  });
+  const notesOf = (rows: { note?: string | null }[]) => rows.map((row) => row.note);
+
+  test("Set note writes every row of the tile, and no other tile", () => {
+    const rows = [wantRow(1, "reprint"), wantRow(2, "original"), wantRow(3, "reprint")];
+    expect(sameTileIds(rows, new Set([3]))).toEqual([1, 3]);
+    expect(sameTileIds([...rows, wantRow(4, null, null, "b")], new Set([2, 4]))).toEqual([2, 4]);
+  });
+
+  test("a raised count gives new rows the tile's oldest note", () => {
+    const rows = [noted(1, null), noted(2, "first"), noted(3, "second")];
+    expect(notesOf(countChange(rows, ["a"], 5).add)).toEqual(["first", "first"]);
+  });
+
+  test("adding again without skipping takes the oldest note of that version", () => {
+    const held = [noted(1, "og", "original"), noted(2, "rs", "reprint")];
+    expect(notesOf(fitWants(["a", "a"], held, false, ["reprint", "reprint"]).add)).toEqual([
+      "rs",
+      "rs",
+    ]);
+    expect(notesOf(fitWants(["a"], [noted(1, "x")], false).add)).toEqual(["x"]);
+  });
+
+  test("a tile an add makes has no note", () => {
+    const fit = fitWants(["a"], [noted(1, "og", "original")], false, ["reprint"]);
+    expect(fit.add).toEqual([{ slug: "a", ratio: null, version: "reprint" }]);
+  });
+
+  test("a lowered count writes no note on the rows kept", () => {
+    const rows = [noted(1, "x"), noted(2, "x")];
+    expect(countChange(rows, ["a"], 1)).toEqual({ missing: [], removeIds: [2], add: [] });
+  });
+
+  test("a delivery takes a row and writes no note", () => {
+    const rows = [1, 2].map((id) => ({
+      id,
+      userId: "u",
+      listId: 1,
+      slug: "a",
+      createdAt: id,
+      note: "x",
+    }));
+    expect(receivedRows([{ userId: "u", slug: "a", verifiedAt: 9 }], rows)).toEqual([1]);
+  });
+
+  test("two tiles made one keep their notes, and a row without takes the oldest", () => {
+    const rows = [
+      noted(1, null, "original"),
+      noted(2, "sealed", "original"),
+      noted(3, "any", "reprint"),
+    ];
+    expect(versionChange(rows, ["a"], { version: null }).update).toEqual([
+      { id: 1, version: null, note: "sealed" },
+      { id: 2, version: null },
+      { id: 3, version: null },
+    ]);
+    expect(versionChange(rows, ["a"], { version: "original" }).update).toEqual([
+      { id: 1, version: "original", note: "sealed" },
+      { id: 3, version: "original" },
+    ]);
+  });
+
+  test("Both from one tile gives both its note", () => {
+    const change = versionChange([noted(1, "sealed")], ["a"], { original: 1, reprint: 2 });
+    expect(change.update).toEqual([{ id: 1, version: "original" }]);
+    expect(notesOf(change.add)).toEqual(["sealed", "sealed"]);
+  });
+
+  test("Both onto two tiles leaves each its own note, also for a row that moves", () => {
+    const rows = [
+      noted(1, "og", "original"),
+      noted(2, "og", "original"),
+      noted(3, "rs", "reprint"),
+    ];
+    const change = versionChange(rows, ["a"], { original: 1, reprint: 3 });
+    expect(change.update).toEqual([{ id: 2, version: "reprint", note: "rs" }]);
+    expect(notesOf(change.add)).toEqual(["rs"]);
+  });
+
+  test("a row that moves to a tile with no note loses the one of the tile it left", () => {
+    const rows = [
+      noted(1, "og", "original"),
+      noted(2, "og", "original"),
+      noted(3, null, "reprint"),
+    ];
+    const change = versionChange(rows, ["a"], { original: 1, reprint: 2 });
+    expect(change.update).toEqual([{ id: 2, version: "reprint", note: null }]);
   });
 });

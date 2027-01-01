@@ -2684,6 +2684,8 @@
   "api_errors_list_rule_limit": "A list holds up to 20 rules",
   "api_errors_list_ratio_list_type": "Only have and want lists take a ratio",
   "api_errors_list_ratio_entry": "A rule's objekts take the rule's ratio. Pick objekts you added yourself.",
+  "api_errors_list_note_list_type": "A sale list takes its notes in Set price",
+  "api_errors_list_note_entry": "Some of these changed. Refresh and try again.",
   "api_errors_list_count_list_type": "Only want lists take a count",
   "api_errors_list_count_entry": "Only objekts you added to the list yourself take a count.",
   "api_errors_list_count_versions": "Original and RS together can be {max} at most.",

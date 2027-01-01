@@ -2,7 +2,21 @@ import { OBJEKT_VERSIONS, type ObjektVersion, wantKey } from "@repo/lib/reprint"
 
 import { WANT_COUNT_MAX } from "../schemas/list";
 
-type WantRow = { id: number; slug: string; ratio: number | null };
+type WantRow = { id: number; slug: string; ratio: number | null; note?: string | null };
+
+/** The note a new row of a tile takes; `rows` come oldest first. */
+const oldestNote = (rows: readonly { note?: string | null }[]) =>
+  rows.find((row) => row.note)?.note ?? null;
+
+/** The ids of every row on the tiles that `ids` are on. */
+export function sameTileIds(
+  rows: readonly { id: number; slug: string; version?: ObjektVersion | null }[],
+  ids: ReadonlySet<number>,
+) {
+  const tileOf = (row: (typeof rows)[number]) => wantKey(row.slug, row.version);
+  const tiles = new Set(rows.filter((row) => ids.has(row.id)).map(tileOf));
+  return rows.filter((row) => tiles.has(tileOf(row))).map((row) => row.id);
+}
 
 const highestRatio = (rows: readonly { ratio: number | null }[]) =>
   rows.reduce<number | null>(
@@ -45,6 +59,7 @@ export function countChange<At>(
     slug: string;
     version?: ObjektVersion;
     ratio: number | null;
+    note?: string;
     createdAt: At;
   }[] = [];
   const raised = new Map<string, number>();
@@ -58,8 +73,15 @@ export function countChange<At>(
     raised.set(slug, (raised.get(slug) ?? 0) + count - held.length);
     removeIds.push(...held.slice(count).map((row) => row.id));
     const ratio = highestRatio(held);
+    const note = oldestNote(held);
     for (let n = held.length; n < count; n++) {
-      add.push({ slug, ratio, createdAt: newest.createdAt, ...(version && { version }) });
+      add.push({
+        slug,
+        ratio,
+        createdAt: newest.createdAt,
+        ...(version && { version }),
+        ...(note && { note }),
+      });
     }
   }
   // the limit is for a collection's versions together; lowering is never refused
@@ -82,12 +104,14 @@ export function versionChange<At>(
   target: VersionTarget,
 ) {
   const bySlug = Map.groupBy(rows, (row) => row.slug);
-  const update: { id: number; version: ObjektVersion | null }[] = [];
+  // an update with no `note` leaves the row's own
+  const update: { id: number; version: ObjektVersion | null; note?: string | null }[] = [];
   const removeIds: number[] = [];
   const add: {
     slug: string;
     version: ObjektVersion;
     ratio: number | null;
+    note?: string;
     createdAt: At;
   }[] = [];
   let skipped = 0;
@@ -97,31 +121,49 @@ export function versionChange<At>(
       skipped++;
       continue;
     }
+    const heldNote = oldestNote(held);
     if ("version" in target) {
       const { version } = target;
-      update.push(
-        ...held.filter((row) => row.version !== version).map(({ id }) => ({ id, version })),
-      );
+      for (const row of held) {
+        const gains = !row.note && heldNote;
+        if (row.version === version && !gains) continue;
+        update.push({ id: row.id, version, ...(gains && { note: heldNote }) });
+      }
       continue;
     }
+    // a tile already there keeps its note; one this makes takes the note it came from
+    const tileNote = (version: ObjektVersion) => {
+      const own = held.filter((row) => row.version === version);
+      return own.length > 0 ? oldestNote(own) : undefined;
+    };
+    const notes = { original: tileNote("original"), reprint: tileNote("reprint") };
     const room = { original: target.original, reprint: target.reprint };
     const rest = held.filter(({ version }) => {
       if (!version || room[version] === 0) return true;
       room[version]--;
       return false;
     });
-    for (const { id } of rest) {
+    for (const row of rest) {
       const version = OBJEKT_VERSIONS.find((v) => room[v] > 0);
-      if (!version) removeIds.push(id);
+      if (!version) removeIds.push(row.id);
       else {
         room[version]--;
-        update.push({ id, version });
+        const own = row.note ?? null;
+        const there = notes[version];
+        // an Any row's tile goes away with it, so its note is never cleared
+        const note =
+          there === undefined ? (own ?? heldNote) : (there ?? (row.version ? null : own));
+        update.push({ id: row.id, version, ...(note !== own && { note }) });
       }
     }
     const ratio = highestRatio(held);
     const { createdAt } = held.at(-1)!;
     for (const version of OBJEKT_VERSIONS) {
-      for (let n = 0; n < room[version]; n++) add.push({ slug, version, ratio, createdAt });
+      const there = notes[version];
+      const note = there === undefined ? heldNote : there;
+      for (let n = 0; n < room[version]; n++) {
+        add.push({ slug, version, ratio, createdAt, ...(note && { note }) });
+      }
     }
   }
   return { update, removeIds, add, skipped };
@@ -144,7 +186,7 @@ export function fitWants(
   const wants = new Map(
     [...bySlug].map(([slug, rows]) => [
       slug,
-      rows.map(({ id, version }) => ({ id, version: version ?? null })),
+      rows.map(({ id, version, note }) => ({ id, version: version ?? null, note })),
     ]),
   );
 
@@ -167,7 +209,7 @@ export function fitWants(
     }
   }
 
-  const add: { slug: string; version?: ObjektVersion; ratio: number | null }[] = [];
+  const add: { slug: string; version?: ObjektVersion; ratio: number | null; note?: string }[] = [];
   let skipped = 0;
   let overLimit = 0;
   const heldBefore = new Map(
@@ -195,8 +237,14 @@ export function fitWants(
       overLimit++;
       over.add(slug);
     } else {
-      rows.push({ id: undefined, version });
-      add.push({ slug, ratio: highestRatio(bySlug.get(slug) ?? []), ...(version && { version }) });
+      const note = oldestNote(rows.filter((row) => row.version === version));
+      rows.push({ id: undefined, version, note: undefined });
+      add.push({
+        slug,
+        ratio: highestRatio(bySlug.get(slug) ?? []),
+        ...(version && { version }),
+        ...(note && { note }),
+      });
     }
   }
   if (topUp) {
