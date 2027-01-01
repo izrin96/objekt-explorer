@@ -1,5 +1,7 @@
+import type { ConversationRow } from "@repo/api/schemas/chat";
 import type { Deal } from "@repo/api/schemas/chat-deal";
 
+import { leftLabel, offerNo, offerStatusText } from "@/features/offers/format";
 import { stepChipText } from "@/features/offers/next-step-text";
 import { formatCount } from "@/lib/number";
 import { STEP_TONE, type Tone } from "@/lib/tone";
@@ -21,7 +23,22 @@ export function dealTone({ state, dontSend }: Pick<Deal, "state" | "dontSend">):
 
 export const dealNo = (deal: Deal) => `${deal.kind === "offer" ? "O" : "T"}-${deal.id}`;
 
-export type StripFormat = { left: (iso: string) => string; date: (iso: string) => string };
+export const rowTone = (deal: Deal, muted: boolean): Tone => (muted ? "neutral" : dealTone(deal));
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function endingSoon({ kind, until }: Deal, now: number | null) {
+  if (now === null || kind !== "offer" || until === null) return null;
+  const left = Date.parse(until) - now;
+  if (left <= 0 || left >= DAY_MS) return null;
+  return m.offer_deadline_left({ left: leftLabel(until, now) });
+}
+
+export type StripFormat = {
+  now: number | null;
+  left: (iso: string) => string;
+  date: (iso: string) => string;
+};
 
 const progress = (deal: Deal) =>
   deal.verified === null || deal.total === null
@@ -31,12 +48,15 @@ const progress = (deal: Deal) =>
         total: formatCount(deal.total),
       });
 
-export function rowText(deal: Deal): { words: string; trailing: string | null } {
+export function rowText(
+  deal: Deal,
+  now: number | null,
+): { words: string; trailing: string | null } {
   switch (deal.state) {
     case "waitingYou":
-      return { words: m.offer_status_waiting_you(), trailing: null };
+      return { words: m.offer_status_waiting_you(), trailing: endingSoon(deal, now) };
     case "waitingThem":
-      return { words: m.offer_status_waiting_them(), trailing: null };
+      return { words: m.offer_status_waiting_them(), trailing: endingSoon(deal, now) };
     case "theyAskCancel":
       return { words: m.chat_deal_row_they_ask_cancel(), trailing: null };
     case "youAskCancel":
@@ -60,6 +80,21 @@ export function rowText(deal: Deal): { words: string; trailing: string | null } 
     case "failed":
       return { words: m.chat_deal_row_failed(), trailing: null };
   }
+}
+
+export function offerPreview(
+  { mine, offerId, offerStatus }: ConversationRow["last"] & { offerId: number },
+  deal: Deal | null,
+) {
+  if (offerStatus && offerStatus !== "open") {
+    const status = offerStatusText({ status: offerStatus, mine, cancelReason: null });
+    return `${offerNo(offerId)} · ${status}`;
+  }
+  const text =
+    offerStatus === "open" && deal?.kind === "offer" && deal.id === offerId
+      ? m.chat_preview_offer_new()
+      : m.chat_preview_offer({ offer: offerNo(offerId) });
+  return mine ? m.chat_preview_mine({ text }) : text;
 }
 
 export type StripAction = "review" | "view" | "openTrade" | "rate" | "makeOffer";
@@ -103,11 +138,18 @@ export function stripText(
       return {
         ...base,
         words: m.offer_status_waiting_you(),
+        phoneWords: endingSoon(deal, format.now),
         second: deal.until ? m.chat_deal_offer_from({ name, time: format.left(deal.until) }) : null,
         action: "review",
       };
     case "waitingThem":
-      return { ...base, words: m.offer_status_waiting_them(), second: expires, action: "view" };
+      return {
+        ...base,
+        words: m.offer_status_waiting_them(),
+        phoneWords: endingSoon(deal, format.now),
+        second: expires,
+        action: "view",
+      };
     case "completed":
     case "failed":
       return {
@@ -126,7 +168,7 @@ export function stripText(
             : stepChipText(deal.state),
         phoneWords:
           deal.state === "yourTurn" || deal.state === "theirTurn" || deal.state === "stuck"
-            ? rowText(deal).words
+            ? rowText(deal, format.now).words
             : null,
         trailing: progress(deal),
         second:

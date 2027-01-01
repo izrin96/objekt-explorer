@@ -7,6 +7,7 @@ import { addressSchema } from "./common/address";
 import { candidateCursorSchema, timestampTextSchema } from "./common/cursor";
 import { collectionFiltersSchema } from "./common/filters";
 import { reprintSchema } from "./common/objekt";
+import { OFFER_STATUSES } from "./common/offer-status";
 import { reputationSchema } from "./reputation";
 import { postTagSchema } from "./trade";
 import type { PostTag } from "./trade-post";
@@ -39,17 +40,6 @@ export const awayBreaksAt = (awayAt: string) =>
 
 export const TRADE_RATINGS = ["positive", "neutral", "negative"] as const;
 export type TradeRating = (typeof TRADE_RATINGS)[number];
-
-export const OFFER_STATUSES = [
-  "open",
-  "accepted",
-  "declined",
-  "withdrawn",
-  "countered",
-  "cancelled",
-  "expired",
-] as const;
-export type OfferStatus = (typeof OFFER_STATUSES)[number];
 
 export const OFFER_CANCEL_REASONS = [
   "reserved",
@@ -245,6 +235,8 @@ export const suggestInputSchema = z.object({
 });
 
 export { PICKER_SORTS, type PickerSort } from "../constants";
+
+export { OFFER_STATUSES, type OfferStatus } from "./common/offer-status";
 
 export { candidateCursorSchema, type CandidateCursor } from "./common/cursor";
 

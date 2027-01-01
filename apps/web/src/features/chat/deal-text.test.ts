@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Deal, DealState } from "@repo/api/schemas/chat-deal";
+import type { OfferStatus } from "@repo/api/schemas/common/offer-status";
+import { fromPartial } from "@total-typescript/shoehorn";
 
-import { dealNo, dealTone, rowText, stripText } from "./deal-text";
+import { dealNo, dealTone, offerPreview, rowText, rowTone, stripText } from "./deal-text";
 
 const offer = (state: "waitingYou" | "waitingThem"): Deal => ({
   kind: "offer",
@@ -30,7 +32,7 @@ const trade = (state: DealState, over: Partial<Deal> = {}): Deal => ({
 });
 
 const row = (deal: Deal) => {
-  const { words, trailing } = rowText(deal);
+  const { words, trailing } = rowText(deal, null);
   return [dealNo(deal), words, trailing].filter(Boolean).join(" · ");
 };
 
@@ -100,9 +102,99 @@ test("don't send is a warning, though its state is your turn", () => {
   expect(dealTone({ state: "yourTurn", dontSend: true })).toBe("warning");
 });
 
+describe("time left on an open offer", () => {
+  const now = Date.parse("2026-10-30T12:00:00.000Z");
+  const MINUTE = 60_000;
+  const ending = (state: "waitingYou" | "waitingThem", minutes: number): Deal => ({
+    ...offer(state),
+    until: new Date(now + minutes * MINUTE).toISOString(),
+  });
+  const format = { now, left: String, date: String };
+
+  test.each(["waitingYou", "waitingThem"] as const)("shows under 24 hours, %s", (state) => {
+    for (const [minutes, left] of [
+      [24 * 60 + 1, null],
+      [24 * 60, null],
+      [24 * 60 - 1, "24 hours left"],
+      [140, "3 hours left"],
+      [20, "1 hour left"],
+      [-1, null],
+    ] as const) {
+      const deal = ending(state, minutes);
+      expect(rowText(deal, now).trailing).toBe(left);
+      expect(stripText(deal, true, "haneul_07", format).phoneWords).toBe(left);
+    }
+  });
+
+  test("leaves the status words, for the wider strip", () => {
+    const deal = ending("waitingYou", 140);
+    expect(rowText(deal, now).words).toBe("Waiting for you");
+    expect(stripText(deal, true, "haneul_07", format).words).toBe("Waiting for you");
+  });
+
+  test("waits for hydration", () => {
+    expect(rowText(ending("waitingYou", 140), null).trailing).toBeNull();
+  });
+
+  test("a muted row has the time and stays neutral", () => {
+    const deal = ending("waitingYou", 140);
+    expect(rowTone(deal, true)).toBe("neutral");
+    expect(rowTone(deal, false)).toBe("warning");
+    expect(rowText(deal, now).trailing).toBe("3 hours left");
+  });
+});
+
+describe("preview of an offer with no text", () => {
+  const last = (offerStatus: OfferStatus | null, mine = true) => ({
+    id: 1,
+    mine,
+    body: null,
+    card: null,
+    offerId: 261,
+    offerStatus,
+    createdAt: "2026-10-30T12:00:00.000Z",
+    unsent: false,
+  });
+
+  test("open, with the deal line naming it", () => {
+    expect(offerPreview(last("open"), offer("waitingThem"))).toBe("You: Sent an offer");
+    expect(offerPreview(last("open", false), offer("waitingYou"))).toBe("Sent an offer");
+  });
+
+  test("open, with the deal line naming another deal or none", () => {
+    expect(offerPreview(last("open"), trade("yourTurn"))).toBe("You: Sent offer O-261");
+    expect(offerPreview(last("open"), { ...offer("waitingThem"), id: 262 })).toBe(
+      "You: Sent offer O-261",
+    );
+    expect(offerPreview(last("open", false), { ...trade("yourTurn"), id: 261 })).toBe(
+      "Sent offer O-261",
+    );
+    expect(offerPreview(last("open", false), null)).toBe("Sent offer O-261");
+  });
+
+  test("with no status, the number", () => {
+    expect(offerPreview(last(null), offer("waitingThem"))).toBe("You: Sent offer O-261");
+    const { offerStatus: _, ...older } = last(null);
+    expect(offerPreview(fromPartial(older), null)).toBe("You: Sent offer O-261");
+  });
+
+  test.each<[OfferStatus, string]>([
+    ["accepted", "O-261 · Accepted"],
+    ["declined", "O-261 · Declined"],
+    ["withdrawn", "O-261 · Withdrawn"],
+    ["countered", "O-261 · Countered"],
+    ["expired", "O-261 · Expired"],
+    ["cancelled", "O-261 · Cancelled"],
+  ])("%s reads how it ended, whoever sent it", (status, line) => {
+    expect(offerPreview(last(status), null)).toBe(line);
+    expect(offerPreview(last(status, false), null)).toBe(line);
+  });
+});
+
 describe("strip, as the spec's Strip by state table", () => {
   const strip = (deal: Deal | null, hadOffer = true) => {
     const text = stripText(deal, hadOffer, "haneul_07", {
+      now: null,
       left: () => "3 days",
       date: () => "Oct 30",
     });
@@ -165,7 +257,7 @@ describe("strip, as the spec's Strip by state table", () => {
     expect(strip(trade("yourTurn", { ...first, count: 1 })).second).toBe(
       "haneul_07 sends first, then you send 1 objekt",
     );
-    const format = { left: String, date: String };
+    const format = { now: null, left: String, date: String };
     expect(stripText(trade("yourTurn", first), true, "haneul_07", format).phoneWords).toBe(
       "They send first",
     );
@@ -178,7 +270,7 @@ describe("strip, as the spec's Strip by state table", () => {
       second: "haneul_07's account can't trade right now",
       action: "openTrade",
     });
-    const format = { left: String, date: String };
+    const format = { now: null, left: String, date: String };
     const text = stripText(trade("yourTurn", held), true, "haneul_07", format);
     expect(text.phoneWords).toBe("Don't send");
     expect(text.tone).toBe("warning");
@@ -209,7 +301,11 @@ describe("strip, as the spec's Strip by state table", () => {
     ["failed", null],
   ])("below md, %s reads %p", (state, words) => {
     const deal = state === "waitingYou" || state === "waitingThem" ? offer(state) : trade(state);
-    const text = stripText(deal, true, "haneul_07", { left: () => "3 days", date: () => "Oct 30" });
+    const text = stripText(deal, true, "haneul_07", {
+      now: null,
+      left: () => "3 days",
+      date: () => "Oct 30",
+    });
     expect(text.phoneWords).toBe(words);
   });
 
@@ -222,7 +318,8 @@ describe("strip, as the spec's Strip by state table", () => {
     expect(strip(null, true).line).toBe("No open offer");
     for (const hadOffer of [false, true]) {
       expect(
-        stripText(null, hadOffer, "haneul_07", { left: String, date: String }).phoneWords,
+        stripText(null, hadOffer, "haneul_07", { now: null, left: String, date: String })
+          .phoneWords,
       ).toBeNull();
     }
   });

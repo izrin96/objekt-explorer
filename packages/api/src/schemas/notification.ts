@@ -125,7 +125,10 @@ export const notificationSchema = z.discriminatedUnion("type", [
     type: z.literal("cosmo_session_expiry"),
     payload: cosmoSessionExpiryPayloadSchema,
   }),
-  offerNoteSchema.extend(groupFields(offerNoteSchema)),
+  offerNoteSchema.extend({
+    ...groupFields(offerNoteSchema),
+    open: z.boolean().optional(),
+  }),
   tradeNoteSchema.extend(groupFields(tradeNoteSchema)),
 ]);
 export type Notification = z.infer<typeof notificationSchema>;

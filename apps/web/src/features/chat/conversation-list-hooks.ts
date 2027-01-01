@@ -38,6 +38,7 @@ export function useKeptOpenRow(
                 body: newest.body,
                 card: newest.card?.kind ?? null,
                 offerId: newest.offer?.id ?? null,
+                offerStatus: newest.offer?.status ?? null,
                 createdAt: newest.createdAt,
                 unsent: newest.unsent,
               }

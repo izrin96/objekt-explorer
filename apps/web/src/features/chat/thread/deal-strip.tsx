@@ -29,6 +29,7 @@ export function DealStrip({
   const hydrated = useHydrated();
   const now = useMinuteClock();
   const text = stripText(deal, hadOffer, name, {
+    now: hydrated ? now : null,
     left: (iso) => leftLabel(iso, now),
     date: shortDate,
   });

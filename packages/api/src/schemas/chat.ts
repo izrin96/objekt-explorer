@@ -3,6 +3,7 @@ import * as z from "zod";
 import { dealSchema } from "./chat-deal";
 import { addressSchema } from "./common/address";
 import { reprintSchema } from "./common/objekt";
+import { OFFER_STATUSES } from "./common/offer-status";
 import { versionSchema } from "./list";
 import type { OfferView } from "./offer";
 import { publicUserSchema } from "./profile";
@@ -465,6 +466,7 @@ export const conversationRowSchema = z.object({
     /** the kind of card the last message carries */
     card: z.enum(["objekt", "post"]).nullable(),
     offerId: z.number().nullable(),
+    offerStatus: z.enum(OFFER_STATUSES).nullable().default(null),
     createdAt: z.string(),
     unsent: z.boolean(),
   }),

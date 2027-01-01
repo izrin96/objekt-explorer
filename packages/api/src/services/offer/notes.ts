@@ -15,8 +15,12 @@ type Note =
   | { type: "offer"; userId: string; payload: OfferPayload }
   | { type: "trade"; userId: string; payload: TradePayload };
 
+const offerGroupKey = (conversationId: number) => `offer:${conversationId}`;
+
 const groupKeyOf = (note: Note) =>
-  note.type === "offer" ? `offer:${note.payload.conversationId}` : `trade:${note.payload.tradeId}`;
+  note.type === "offer"
+    ? offerGroupKey(note.payload.conversationId)
+    : `trade:${note.payload.tradeId}`;
 
 async function offerObjekts(tx: Tx, notes: Note[]) {
   const rows = await tx
@@ -88,6 +92,21 @@ export async function writeNotes(tx: Tx, notes: Note[]): Promise<string[]> {
       });
   }
   return unique(kept.map((note) => note.userId));
+}
+
+export async function markAnsweredNoteRead(tx: Tx, userId: string, conversationId: number) {
+  const rows = await tx
+    .update(notification)
+    .set({ readAt: sql`now()` })
+    .where(
+      and(
+        eq(notification.userId, userId),
+        eq(notification.groupKey, offerGroupKey(conversationId)),
+        isNull(notification.readAt),
+      ),
+    )
+    .returning({ userId: notification.userId });
+  return unique(rows.map((row) => row.userId));
 }
 
 /** Each account as a conversation names it, for notification payloads. */

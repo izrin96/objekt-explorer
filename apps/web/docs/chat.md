@@ -2,7 +2,7 @@
 
 ## Chat deals
 
-`features/chat/deal-text.ts` words and tones every deal state, for the Inbox row and the thread's deal strip. Below `md` the strip reads `phoneWords` where set, so whose turn it is fits a phone. `stepChipText` (`features/offers/next-step-text.ts`) stays free of network imports; its caller passes `leftLabel` and `shortDate` in.
+`features/chat/deal-text.ts` words and tones every deal state, for the Inbox row and the thread's deal strip. Below `md` the strip reads `phoneWords` where set, so whose turn it is fits a phone. An offer's last 24 hours add the time left to the row, and on a phone's strip it replaces the words, from a `now` that callers pass as null until hydrated, since the server's clock would not match the browser's. `stepChipText` (`features/offers/next-step-text.ts`) stays free of network imports; its caller passes `leftLabel` and `shortDate` in.
 
 ## Chat draft
 
