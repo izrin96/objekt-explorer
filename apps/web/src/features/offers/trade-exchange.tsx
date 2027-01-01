@@ -97,7 +97,7 @@ function FilterChips({
           }
         >
           {FILTER_LABEL[filter]()}
-          <span className="text-xs opacity-70">{counts[filter]}</span>
+          <span className="text-xs">{counts[filter]}</span>
         </TogglePrimitive>
       ))}
     </ToggleGroupPrimitive>
@@ -191,8 +191,7 @@ export function TradeExchange({
       legs: giveLegs,
     },
   ];
-  // money with no objekts reads as its amount, not as 0
-  const held = (side: (typeof sides)[number]) =>
+  const countOrAmount = (side: (typeof sides)[number]) =>
     side.legs.length === 0 && topupIn === side.key && trade.topup
       ? topupAmount(trade.topup)
       : side.legs.length;
@@ -244,12 +243,12 @@ export function TradeExchange({
               onClick={() => state.setSide(side.key)}
               className={cn(
                 FOCUS_RING,
-                "text-muted-foreground -mb-px flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-t-sm border-b-2 border-transparent text-sm font-medium",
+                "text-muted-foreground -mb-px flex min-h-11 flex-1 flex-wrap content-center items-center justify-center gap-x-1.5 rounded-t-sm border-b-2 border-transparent text-sm font-medium",
                 state.side === side.key && "text-foreground border-foreground",
               )}
             >
               {side.title}
-              <span className="text-xs opacity-70">{held(side)}</span>
+              <span className="text-xs">{countOrAmount(side)}</span>
             </button>
           ))}
         </div>
@@ -277,7 +276,9 @@ export function TradeExchange({
               <div className="flex items-center justify-between gap-2 max-sm:sr-only">
                 <h3 className="text-sm font-medium">
                   {side.title}{" "}
-                  <span className="text-muted-foreground text-xs font-normal">{held(side)}</span>
+                  <span className="text-muted-foreground text-xs font-normal">
+                    {countOrAmount(side)}
+                  </span>
                 </h3>
                 {status ? (
                   <span className={cn("text-xs", TONE_INK[SIDE_STATUS[status].tone])}>

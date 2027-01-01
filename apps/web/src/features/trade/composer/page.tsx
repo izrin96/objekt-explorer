@@ -143,13 +143,13 @@ export function ComposerPage({
   });
   const wantRules = useQuery({ ...listRulesOptions(wantSlug ?? ""), enabled: wantSlug !== null });
   const wants = wantsOf(wantSlug, wantEntries.data?.length, wantRules.data?.length);
-  const offeredSlug =
-    request?.kind === "swap" ? request.have : request?.kind === "sell" ? request.sale : null;
+  const sides = request ? previewSides(request) : [];
+  const offeredSlug = sides.find((side) => side.role !== "want")?.slug ?? null;
   const offeredEntries = useQuery({
     ...listEntriesOptions(offeredSlug ?? "", []),
     enabled: offeredSlug !== null,
   });
-  const sideHolds = (request ? previewSides(request) : []).flatMap((side) =>
+  const sideHolds = sides.flatMap((side) =>
     side.slug === null
       ? []
       : [side.role === "want" ? wants : wantsOf(side.slug, offeredEntries.data?.length, 0)],
@@ -435,7 +435,7 @@ export function ComposerPage({
               </span>
             ) : null}
             {!postDisabled && holdsNothing(sideHolds) ? (
-              <span className="block">{m.trade_composer_nothing_on_post()}</span>
+              <span className="block not-first:mt-1">{m.trade_composer_nothing_on_post()}</span>
             ) : null}
           </p>
           <Button variant="outline" size="lg" onClick={() => goTo(returnPath(from))}>
