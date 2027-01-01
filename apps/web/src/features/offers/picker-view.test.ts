@@ -60,6 +60,7 @@ describe("emptyReason", () => {
     expect(emptyReason(bare, EXTRAS, false)).toEqual(extras);
     expect(emptyReason(searching, EXTRAS, false)).toEqual(extras);
     expect(emptyReason({ ...bare, member: ["a"] }, EXTRAS, false)).toEqual(extras);
+    expect(emptyReason(matching, EXTRAS, false)).toEqual(extras);
     expect(emptyReason(matching, { ...HIDE, onlyExtras: true }, true)).toEqual(extras);
   });
   it("says filtered when a search or facet is set, whatever the switches", () => {

@@ -11,7 +11,7 @@ import { PickerSwitch } from "@/features/filters/picker-switch";
 import { PickerViewControls } from "@/features/filters/picker-view-controls";
 import { SingleSelect } from "@/features/filters/single-select";
 import { listOption } from "@/features/list/list-option";
-import { useUserLists } from "@/features/user/hooks";
+import { useUserLists, useUserProfiles } from "@/features/user/hooks";
 import { useLoadAllPages } from "@/hooks/use-load-all-pages";
 import { m } from "@/paraglide/messages";
 
@@ -44,9 +44,21 @@ function narrowedEmpty(
   onFilters: (filters: Filters) => void,
   match: { title: string; off: string },
   matchLocked = false,
+  onExtrasOff?: () => void,
 ) {
   const { reason, turnOff } = emptyReason(filters, view, matchLocked);
   if (reason === "plain") return null;
+  if (reason === "extras") {
+    return {
+      title: m.offer_picker_none_extra(),
+      hint: m.offer_picker_none_extra_hint(),
+      action: (
+        <Button variant="outline" size="sm" onClick={onExtrasOff}>
+          {m.offer_picker_match_off()}
+        </Button>
+      ),
+    };
+  }
   if (reason === "filtered") return { title: m.offer_picker_filtered() };
   const title = reason === "hide" ? m.offer_picker_none_transferable() : match.title;
   return {
@@ -118,6 +130,8 @@ function PickerGrid({
   matchLocked = false,
   matchDefault = false,
   defaultSortLabel,
+  view,
+  viewSwitch,
   suggestedTitle,
   allTitle,
   empty,
@@ -132,12 +146,13 @@ function PickerGrid({
   matchLocked?: boolean;
   matchDefault?: boolean;
   defaultSortLabel: string;
+  view: PickerView;
+  viewSwitch?: ReactNode;
   suggestedTitle?: string;
   allTitle?: string;
   empty: { title: string; hint?: string };
   above?: ReactNode;
 }) {
-  const view = usePickerView();
   useLoadAllPages(filters.search.trim().length > 0, query);
   const pages = query.data?.pages ?? [];
   const collections: Collections = Object.assign({}, ...pages.map((page) => page.collections));
@@ -168,6 +183,7 @@ function PickerGrid({
           />
         ) : null}
         <PickerViewControls defaultSortLabel={defaultSortLabel} />
+        {viewSwitch}
       </PickerFilterBar>
       <CandidateGrid
         {...pagedGridProps(query, items.length + allSuggested.length)}
@@ -197,7 +213,9 @@ export function MineGrid({ to, name, give }: GridProps & { name: string; give: G
   const [chosen, setFilters] = useState({ ...NO_FILTERS, matchOnly: hasSwitch });
   const locked = giveLocked(give);
   const filters = { ...chosen, matchOnly: matchOn(give, chosen.matchOnly) };
-  const view = usePickerView();
+  const hasProfile = useUserProfiles().length > 0;
+  const [onlyExtras, setOnlyExtras] = useState(false);
+  const view = usePickerView(onlyExtras);
   const lists = useUserLists().flatMap((list) =>
     list.listType === "want" ? [] : [{ slug: list.slug, name: list.name, type: list.listType }],
   );
@@ -224,6 +242,16 @@ export function MineGrid({ to, name, give }: GridProps & { name: string; give: G
       matchLocked={locked}
       matchDefault={hasSwitch}
       defaultSortLabel={m.offer_picker_sort_newest()}
+      view={view}
+      viewSwitch={
+        hasProfile ? (
+          <PickerSwitch
+            checked={onlyExtras}
+            onChange={setOnlyExtras}
+            label={m.offer_picker_only_extras()}
+          />
+        ) : null
+      }
       suggestedTitle={m.offer_picker_suggested()}
       allTitle={m.offer_picker_all_mine()}
       empty={
@@ -239,6 +267,7 @@ export function MineGrid({ to, name, give }: GridProps & { name: string; give: G
             off: m.offer_picker_mine_show_all(),
           },
           locked,
+          () => setOnlyExtras(false),
         ) ??
         (fromList ? { title: m.offer_picker_list_empty() } : { title: m.offer_picker_mine_empty() })
       }
@@ -310,6 +339,7 @@ export function TheirsGrid({
       }
       matchLabel={m.offer_picker_only_i_want()}
       defaultSortLabel={m.offer_picker_sort_list()}
+      view={view}
       empty={theirsEmpty(name, listed, filters, view, setFilters, fromList)}
       above={
         post?.sets && sets.length > 0 ? (
