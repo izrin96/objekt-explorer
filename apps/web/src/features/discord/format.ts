@@ -14,6 +14,7 @@ const SEASON_EMOJIS: Record<string, string> = {
   Summer: "☀️",
   Autumn: "🍁",
   Winter: "❄️",
+  Cool: "🧊",
 };
 
 const MEMBER_EMOJIS: Record<string, string> = {
