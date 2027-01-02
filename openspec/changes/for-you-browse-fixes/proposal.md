@@ -48,4 +48,4 @@ None.
 
 ## Impact
 
-`apps/web` only: `features/trade/` (`browse-loader.ts`, `browse-view.tsx`, `browse-feed.tsx`, `browse-filters.tsx`, `matching-controls.tsx`, `my-posts.tsx`, `my-posts-summary.ts`), `router.tsx` (how a streamed read that fails reaches the browser), `docs/trade.md`, and one new line in each of the three message files.
+`apps/web` only: `features/trade/` (`browse-loader.ts`, `browse-view.tsx`, `browse-feed.tsx`, `browse-filters.tsx`, `matching-controls.tsx`, `my-posts.tsx`, `my-posts-summary.ts`), `router.tsx` (how a streamed read that fails reaches the browser), `bun-server/compress.ts` (every page's HTML is compressed piece by piece), `docs/trade.md`, and one new line in each of the three message files.

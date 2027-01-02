@@ -6,6 +6,8 @@
 
 - [x] 1.1 The server no longer waits for the list on For you (`browse-loader.ts`), the first draw treats it as not there yet (`browse-view.tsx`), and a streamed failure keeps its reason and isn't retried (`router.tsx`); add the streaming trap to `docs/trade.md`. Verify with a 5-second delay: a reload shows tabs, filters and grey rows with a first byte far under 5 seconds, a filter can be pressed meanwhile, and `trade.people` runs once. With the list already cached: no hydration error in the console. With `?slug=`: the collection chip has no error either. With the handler refusing as the rate limit does, and with it throwing: the error shows at once, the first with its own words, and Retry works. Browse's HTML still holds rows. Checks pass.
   Done: on the dev server with a 5-second feed, first byte at 73 ms, grey rows at 147 ms, usable at 2.1 s, feed read once. No hydration error with a feed that arrives first, with `?slug=` or `?member=`. A refusal reads "Too many requests. Please wait a moment."; a failure shows its error, at once when it comes after hydration and after the page's own retries when before; Retry brings the rows. Can swap pressed during the wait keeps the grey rows, then shows its own list.
+- [x] 1.2 (added during the build, agreed with the owner) HTML is flushed after every chunk when compressed (`bun-server/compress.ts`), with a test. Verify on the built server with a 5-second delay: a control can be pressed long before the list is there. Checks pass.
+  Done: usable at 0.3 s instead of 6.3 s, and Can swap pressed during the wait shows its own list. 54 loads on the built server, before and after the fix, and none got stuck. The test fails without the fix. Gzipped sizes: home 27.7 to 29.2 KB, Browse 129.8 to 131.3, For you 32.7 to 33.3, Activity 18.0 to 18.6, Terms 15.2 to 15.5.
 
 ## 2. The controls keep still
 
@@ -28,4 +30,5 @@
 
 ## 5. Close
 
-- [ ] 5.1 Go through For you and Browse once more with everything in, at 390 and 1280 px. State whether `apps/web/AGENTS.md` or the root `AGENTS.md` needs a line; none is expected, since the traps are in `docs/trade.md`. Checks pass.
+- [x] 5.1 Go through For you and Browse once more with everything in, at 390 and 1280 px. State whether `apps/web/AGENTS.md` or the root `AGENTS.md` needs a line; none is expected, since the traps are in `docs/trade.md`. Checks pass.
+  Done: on the built server, both tabs at 390 and 1280 px (en, dark) show no error in the console, no scroll sideways and no Reset without a filter. Neither `AGENTS.md` needs a line: the traps are in `docs/trade.md`, and the flush has its test.

@@ -30,6 +30,8 @@ What this needs:
 2. **A failed read keeps its reason.** A streamed rejection is replaced by a bare "redacted" error, so the rate limit would lose its words. In `router.tsx`, `defaultOptions.dehydrate.shouldRedactErrors` returns false for a refusal (`isClientError`); `orpcErrorAdapter` already carries those to the browser. A server failure stays redacted.
 3. **A failed read shows its error at once.** The browser's retries would only ask the same failed promise again, about 7 seconds of grey rows for nothing. `defaultOptions.hydrate.queries.retry` is false: it holds for the streamed attempt only, since the page's own options take over for Retry. Today the server doesn't retry either. A read that fails before the page hydrates is asked again by the page itself, with its usual retries.
 
+4. **The compressed page goes out piece by piece.** Gzip kept the end of the first part, which holds the scripts' data, until the list was done: on the built server the grey rows showed at 0.1 s and nothing could be pressed before 6.3 s. `compressResponse` now flushes HTML after every chunk, as it does an event stream. It holds for every page: the five measured grew by 1 to 6%. The dev server doesn't compress, so this shows only on a build.
+
 Points 2 and 3 came from reading `@tanstack/query-core` 5.108.9 and were proven in task 1.1. The client script is `async`, so the page becomes usable while the response is still open.
 
 ### B5: the number is read after the list, in a place held for it

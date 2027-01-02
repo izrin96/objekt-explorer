@@ -46,7 +46,7 @@ New post and Edit post are `/trade/new` (`features/trade/composer/`), opened onl
 
 ## For you's first load
 
-The server starts the feed for `/trade/for-you` and doesn't wait for it: the page goes out with placeholder rows, and the feed follows in the same response. A fast feed is there before the page hydrates, so `BrowseView` reads it through `data`, which is empty until then. Anything new drawn from `query.data` on For you's first render is a hydration error.
+The server starts the feed for `/trade/for-you` and doesn't wait for it: the page goes out with placeholder rows, and the feed follows in the same response. A fast feed is there before the page hydrates, so `BrowseView` reads it through `data`, which is empty until then. Anything new drawn from `query.data` on For you's first render is a hydration error. The page can be used before the feed arrives only because `compressResponse` (`bun-server/compress.ts`) flushes HTML per chunk. The dev server doesn't compress, so check changes here on a build.
 
 The Can swap count waits for the feed (`listReady`). The feed caches everyone it ranks and the count reads that; asked beside it on a cold cache, the count ranks them a second time. The button holds its room meanwhile.
 
