@@ -896,7 +896,7 @@ Back to <name> and Cancel SHALL return to the page the offer was started from, o
 - **THEN** they are asked to discard the draft, and staying keeps the page as it was
 
 ### Requirement: Ask for one objekt of a post
-Started from one collection of a Trade post's have or sale list, the builder SHALL be addressed to that post and ask for that collection under You get, as a copy the sender may ask for on that list: any copy where the list names the collection or hides its serials, else the first copy that list offers that can be sent, whichever of the partner's other lists also hold that copy. You get's picker SHALL open on that list. With no such copy, the pick SHALL show as one that can't be sent (see Picks that can't be sent).
+Started from one collection of a Trade post's have or sale list, the builder SHALL be addressed to that post and ask for that collection under You get, as a copy the sender may ask for on that list: any copy where the list names the collection or hides its serials, else the first copy that list offers that can be sent, whichever of the partner's other lists also hold that copy. Where the list names copies, a tile that shows RS SHALL ask for a reprint alone, and any other tile for a copy not marked as one while such a copy can be sent, else for a reprint. You get's picker SHALL open on that list. With no such copy, the pick SHALL show as one that can't be sent (see Picks that can't be sent).
 
 #### Scenario: Collection entry
 - **WHEN** the sender starts from SeoYeon 204Z on rin.trades's have list "doubles", which names the collection with no copy
@@ -909,6 +909,18 @@ Started from one collection of a Trade post's have or sale list, the builder SHA
 #### Scenario: Entries that name copies
 - **WHEN** "doubles" names SeoYeon 204Z #12 and #40, and #12 is in an accepted trade still in progress
 - **THEN** You get holds #40, and the sender MAY swap it for another copy in the picker
+
+#### Scenario: From a tile with RS
+- **WHEN** rin.trades's sale list "spares" names JiWoo 107Z #12 and then the reprint #1270, Trade's Version filter is on RS, and the sender starts from the JiWoo 107Z tile
+- **THEN** You get holds #1270 with its RS chip
+
+#### Scenario: From a tile without RS
+- **WHEN** "spares" names the reprint #1270 and then #12, and the sender starts from the one JiWoo 107Z tile with no filter on
+- **THEN** You get holds #12
+
+#### Scenario: The reprint is in a trade
+- **WHEN** the sender starts from the tile with RS, and #1270 is in a trade in progress while #12 can be sent
+- **THEN** You get holds #1270 as a pick that can't be sent, with its reason, and not #12
 
 #### Scenario: Nothing left to ask for
 - **WHEN** rin.trades no longer holds any copy of SeoYeon 204Z that "doubles" names

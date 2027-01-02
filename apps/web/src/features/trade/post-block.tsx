@@ -11,6 +11,7 @@ import {
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { namedByLabel, startForPost } from "@repo/api/schemas/trade-post";
+import { reprintField } from "@repo/lib/reprint";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, use, useEffect, useRef, useState } from "react";
@@ -24,6 +25,7 @@ import { LIST_TYPE_LABEL } from "@/features/list/list-type-labels";
 import type { SetTileView } from "@/features/list/set-tile-view";
 import { TagBadges } from "@/features/list/tag-label";
 import { useSafetyDialogs } from "@/features/moderation/safety-dialogs";
+import { isReprint } from "@/features/objekt/reprint";
 import { useOpenOffer } from "@/features/offers/use-open-offer";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -179,7 +181,12 @@ export function PostBlock({
                   to: { list: anchor.list.slug },
                   startList: side.list.slug,
                   postId: post.id,
-                  ask: { collectionSlug: objekt.slug, objektId: null, serial: null },
+                  ask: {
+                    collectionSlug: objekt.slug,
+                    objektId: null,
+                    serial: null,
+                    ...reprintField(isReprint(objekt)),
+                  },
                 }),
             }
           : undefined;

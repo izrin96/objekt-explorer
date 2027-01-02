@@ -234,9 +234,12 @@ export function resolveGetAsks(
       pick = listed ? loose : { ...loose, setGone: true };
     }
     if (pick.objektId !== null) return [pick];
-    if (onList.some(listedAsAny)) return [pick];
+    const { askedReprint, ...anyCopy } = pick;
+    if (onList.some(listedAsAny)) return [anyCopy];
+    const reprints = onList.filter((item) => item.reprint);
+    const others = onList.filter((item) => !item.reprint);
     const found: OfferPick[] = [];
-    for (const copy of onList) {
+    for (const copy of askedReprint ? reprints : [...others, ...reprints]) {
       if (found.length >= countOf(pick)) break;
       if (
         copy.objektId === null ||
@@ -249,7 +252,10 @@ export function resolveGetAsks(
       taken.add(copy.objektId);
       found.push({ ...toPick(copy), replaces: pick.key });
     }
-    if (found.length === 0) return [pick];
+    if (found.length === 0) {
+      const blocked = askedReprint && reprints.find((item) => item.objektId !== null);
+      return [blocked ? { ...toPick(blocked), replaces: pick.key } : pick];
+    }
     const left = countOf(pick) - found.length;
     return left > 0 ? [...found, { ...pick, count: left }] : found;
   });
@@ -377,7 +383,7 @@ export function pickProblem(
       const sets = ctx.sets?.values() ?? [];
       return goneSetReason(pick.listSlug, [pick.collectionSlug], ctx.their, sets);
     }
-    if (!item) {
+    if (!item || pick.askedReprint) {
       return onlyInSets(pick, ctx.sets) ? m.list_set_part_of() : m.offer_flag_not_listed();
     }
   }

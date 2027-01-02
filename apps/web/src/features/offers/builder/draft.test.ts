@@ -434,6 +434,48 @@ describe("resolveGetAsks", () => {
     expect(keysOf(shown)).toEqual(["ok"]);
   });
 
+  describe("an original and a reprint on one list", () => {
+    const original = theirs("o12");
+    const reprint = theirs("r1270", { reprint: true });
+    const fromRs = getAsk({ askedReprint: true });
+
+    test("an RS tile asks for the reprint, listed first or not", () => {
+      expect(keysOf(resolveGetAsks([fromRs], [original, reprint]))).toEqual(["r1270"]);
+      expect(keysOf(resolveGetAsks([fromRs], [reprint, original]))).toEqual(["r1270"]);
+    });
+
+    test("a tile with no RS asks for the original first, else the reprint", () => {
+      expect(keysOf(resolveGetAsks([getAsk()], [reprint, original]))).toEqual(["o12"]);
+      const taken = theirs("o12", { reserved: true });
+      expect(keysOf(resolveGetAsks([getAsk()], [reprint, taken]))).toEqual(["r1270"]);
+    });
+
+    test("with its reprint in a trade, the RS tile shows that copy blocked, not the original", () => {
+      const taken = theirs("r1270", { reprint: true, reserved: true });
+      const [shown] = resolveGetAsks([fromRs], [original, taken]);
+      expect(shown).toMatchObject({ key: "r1270", reprint: true, replaces: `any:${SLUG}` });
+      expect(shown!.flags?.reserved).toBe(true);
+    });
+
+    test("with no reprint left, the ask stays and can't be sent as any serial", () => {
+      const any = theirs(null, { hidden: 0, bySerial: false, copies: 1 });
+      const [shown] = resolveGetAsks([fromRs], [any, original]);
+      expect(shown).toEqual(fromRs);
+      const ctx = {
+        get: [fromRs],
+        live: liveOf(any, original),
+        nameOf: () => "",
+        their: { items: [any, original] },
+      };
+      expect(pickProblem("get", shown!, ctx)).toBe(m.offer_flag_not_listed());
+    });
+
+    test("a list that hides serials keeps the ask as any copy", () => {
+      const hidden = theirs(null, { hidden: 2, copies: 2, reprint: true });
+      expect(resolveGetAsks([fromRs], [hidden])).toEqual([getAsk()]);
+    });
+  });
+
   test("a copy on another of their lists is ignored", () => {
     const a = getAsk();
     expect(resolveGetAsks([a], [theirs("c1", { listSlug: "spares" })])).toEqual([a]);

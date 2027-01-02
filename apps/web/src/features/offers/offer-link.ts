@@ -14,7 +14,12 @@ export type OfferStart = {
   counter?: number;
   fix?: number;
   startList?: string;
-  ask?: { collectionSlug: string; objektId: string | null; serial: number | null };
+  ask?: {
+    collectionSlug: string;
+    objektId: string | null;
+    serial: number | null;
+    reprint?: true;
+  };
   set?: number;
   from?: string;
 };
@@ -43,6 +48,7 @@ export const offerSearchSchema = z.object({
   ask: text,
   objekt: text,
   serial: z.coerce.number().int().nonnegative().optional().catch(undefined),
+  reprint: z.literal(true).optional().catch(undefined),
   set: id,
   from: z.string().max(2048).refine(isSafeRedirect).optional().catch(undefined),
 });
@@ -69,6 +75,7 @@ export function offerLink(start: OfferStart) {
       ask: ask.collectionSlug,
       ...(ask.objektId !== null && { objekt: ask.objektId }),
       ...(ask.serial !== null && { serial: ask.serial }),
+      ...(ask.reprint && { reprint: ask.reprint }),
       ...(start.set !== undefined && { set: start.set }),
     }),
     ...(start.from !== undefined && isSafeRedirect(start.from) && { from: start.from }),
@@ -98,6 +105,7 @@ export function requestOf(
             listSlug: search.start ?? search.to ?? null,
             flags: null,
             ...(search.set !== undefined && { setId: search.set }),
+            ...(search.reprint && { askedReprint: search.reprint }),
           },
         ],
       }
@@ -149,6 +157,7 @@ export function withoutLists(search: OfferSearch): OfferSearch {
     ask: _ask,
     objekt: _objekt,
     serial: _serial,
+    reprint: _reprint,
     set: _set,
     ...rest
   } = search;

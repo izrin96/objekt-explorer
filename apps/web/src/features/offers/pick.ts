@@ -17,6 +17,7 @@ export type OfferPick = {
   serialEstimated?: boolean;
   reprint?: true;
   undecided?: true;
+  askedReprint?: true;
   listSlug: string | null;
   flags: Pick<CandidateItem, "transferable" | "reserved" | "inOpenOffer" | "copies"> | null;
   kept?: boolean;

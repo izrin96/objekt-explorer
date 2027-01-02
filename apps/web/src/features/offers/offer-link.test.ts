@@ -179,6 +179,22 @@ describe("offerLink and requestOf", () => {
     ]);
   });
 
+  test("an RS tile's link asks for a reprint", () => {
+    const { link, request } = roundTrip({
+      handle: "rin.trades",
+      to: { list: "spares001" },
+      startList: "spares001",
+      ask: {
+        collectionSlug: "artms-seoyeon-204z",
+        objektId: null,
+        serial: null,
+        reprint: true,
+      },
+    });
+    expect(link.search).toMatchObject({ ask: "artms-seoyeon-204z", reprint: true });
+    expect(request.prefill?.get?.[0]).toMatchObject({ askedReprint: true });
+  });
+
   test("a set's link names one of its objekts and the set", () => {
     const { link, request } = roundTrip({
       handle: "rin.trades",
