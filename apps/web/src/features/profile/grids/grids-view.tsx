@@ -38,7 +38,7 @@ export function GridsView() {
     <div className="contents [&:lang(ko)]:break-keep">
       {authed ? (
         <WidgetBoundary resetKey={address} className="flex-wrap">
-          <OwnerGrids />
+          <OwnerGrids key={address} />
         </WidgetBoundary>
       ) : (
         <OwnerOnly />
@@ -155,6 +155,7 @@ function OwnerGrids() {
           <GridList
             {...list}
             leaveRsOut={leaveRsOut}
+            artist={artist}
             ownedBySlug={ownedBySlug}
             onOpen={setActive}
             empty={

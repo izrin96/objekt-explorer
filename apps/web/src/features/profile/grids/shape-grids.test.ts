@@ -9,6 +9,7 @@ import {
   legWent,
   listGrids,
   mergeLegs,
+  pickSpares,
   planGrid,
 } from "./shape-grids";
 
@@ -41,6 +42,7 @@ let serial = 0;
 const copy = (objekt: Collection, fields: Partial<GridCopy> = {}): GridCopy => ({
   slug: objekt.slug,
   tokenId: String(++serial),
+  serial,
   transferable: true,
   mintedAt: OLD,
   ...fields,
@@ -469,4 +471,127 @@ describe("the list", () => {
     expect(listGrids(build(copies), false, compare).unused).toHaveLength(0);
     expect(listGrids(build(copies), true, compare).unused).toHaveLength(1);
   });
+});
+
+const numbered = (objekt: Collection, serials: number[], fields: Partial<GridCopy> = {}) =>
+  serials.map((serial) => copy(objekt, { ...fields, serial }));
+
+function spares(
+  copies: GridCopy[],
+  number: number,
+  { leaveRsOut = false, ...options }: Parameters<typeof build>[1] & { leaveRsOut?: boolean } = {},
+) {
+  const planned = planGrid(one(copies, options), leaveRsOut, 1).numbers[at(number)]!;
+  const serials = new Map(copies.map((c) => [c.tokenId, c]));
+  return pickSpares(planned, leaveRsOut).map((id) => {
+    const held = serials.get(id)!;
+    return `${held.slug.split("-").at(-1)!.toUpperCase()} #${held.serial}`;
+  });
+}
+
+describe("the copies a draft offers", () => {
+  test("are as many as each number's spares", () => {
+    const grid = one(held(first, SPREAD));
+    const picked = planGrid(grid, false, 1).numbers.map((n) => pickSpares(n, false).length);
+    expect(picked).toEqual([2, 0, 1, 0, 0, 3, 0, 0]);
+  });
+
+  test("have the highest serials", () => {
+    expect(spares(numbered(first[0]!, [12, 340, 7]), 101)).toEqual(["101Z #340", "101Z #12"]);
+  });
+
+  test("put RS first", () => {
+    const copies = [...numbered(first[6]!, [900]), ...numbered(first[6]!, [4], { reprint: true })];
+    expect(spares(copies, 107)).toEqual(["107Z #4"]);
+  });
+
+  test("are originals only with RS left out", () => {
+    const copies = [
+      ...numbered(first[6]!, [900, 30]),
+      ...numbered(first[6]!, [4], { reprint: true }),
+    ];
+    expect(spares(copies, 107, { leaveRsOut: true })).toEqual(["107Z #900"]);
+  });
+
+  test("put a copy too new to have a mark last", () => {
+    const copies = [
+      ...numbered(first[6]!, [30]),
+      ...numbered(first[6]!, [2000], { mintedAt: FRESH }),
+    ];
+    expect(spares(copies, 107)).toEqual(["107Z #30"]);
+  });
+
+  test("are never locked", () => {
+    const copies = numbered(first[0]!, [7, 12, 340]);
+    const locks = [copies[2]!.tokenId];
+    expect(spares(copies, 101, { locks })).toEqual(["101Z #12", "101Z #7"]);
+    expect(spares(copies, 101, { locks, leaveRsOut: true })).toEqual(["101Z #12", "101Z #7"]);
+  });
+});
+
+describe("any-copy promises and a draft", () => {
+  const promised = (count: number) => legs({ anyCopy: [{ slug: first[2]!.slug, count }] });
+  const physical = collection("103A");
+
+  test("keep as many copies back", () => {
+    const copies = numbered(first[2]!, [10, 20, 30]);
+    const open = promised(1);
+    expect(spares(copies, 103, { open })).toEqual(["103Z #30"]);
+    expect(spares(copies, 103, { open, leaveRsOut: true })).toEqual(["103Z #30"]);
+  });
+
+  test("keep them back from their own collection", () => {
+    const copies = [...numbered(first[2]!, [900, 800]), ...numbered(physical, [20, 10])];
+    const options = { catalogue: [...first, physical], open: promised(1) };
+    expect(spares(copies, 103, options)).toEqual(["103Z #900", "103A #20"]);
+    expect(spares(copies, 103, { ...options, leaveRsOut: true })).toEqual([
+      "103Z #900",
+      "103A #20",
+    ]);
+  });
+
+  test("larger than what is held take nothing from another collection", () => {
+    const copies = [...numbered(first[2]!, [900]), ...numbered(physical, [20, 10])];
+    const options = { catalogue: [...first, physical], open: promised(5) };
+    expect(spares(copies, 103, options)).toEqual(["103A #20"]);
+  });
+});
+
+test("a draft offers exactly the spares, whatever is locked, promised or planned", () => {
+  const physical = collection("101A");
+  const kinds: Partial<GridCopy>[] = [{}, { reprint: true }, { mintedAt: FRESH }];
+  const online = Array.from({ length: 6 }, (_, i) => copy(first[0]!, kinds[i % 3]));
+  const cards = Array.from({ length: 3 }, () => copy(physical));
+  const catalogue = [...first, physical];
+
+  for (let onlineHeld = 0; onlineHeld <= 6; onlineHeld++) {
+    for (let cardsHeld = 0; cardsHeld <= 3; cardsHeld++) {
+      const copies = [...online.slice(0, onlineHeld), ...cards.slice(0, cardsHeld)];
+      for (let lockMask = 0; lockMask < 1 << copies.length; lockMask++) {
+        const locks = copies.filter((_, i) => lockMask & (1 << i)).map((c) => c.tokenId);
+        for (const [promise, named] of [
+          [0, 0],
+          [1, 0],
+          [2, 1],
+          [9, 0],
+        ] as const) {
+          const namedIds = copies.slice(0, named).map((c) => c.tokenId);
+          const open = legs({
+            tokenIds: namedIds,
+            anyCopy: [{ slug: first[0]!.slug, count: promise }],
+          });
+          const grid = one(copies, { catalogue, locks, open });
+          for (const leaveRsOut of [false, true]) {
+            for (let plan = 1; plan <= 4; plan++) {
+              const number = planGrid(grid, leaveRsOut, plan).numbers[0]!;
+              const ids = pickSpares(number, leaveRsOut);
+              expect(ids).toHaveLength(number.spare);
+              expect(new Set(ids).size).toBe(ids.length);
+              expect(ids.filter((id) => locks.includes(id) || namedIds.includes(id))).toEqual([]);
+            }
+          }
+        }
+      }
+    }
+  }
 });

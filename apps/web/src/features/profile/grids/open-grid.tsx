@@ -17,7 +17,8 @@ import { formatCount } from "@/lib/number";
 import { m } from "@/paraglide/messages";
 
 import { gridName } from "./grid-name";
-import { type Grid, planGrid } from "./shape-grids";
+import { type Grid, pickSpares, planGrid } from "./shape-grids";
+import type { DraftPick } from "./use-draft-post";
 
 const CARDS = "grid grid-cols-4 items-start gap-x-2 gap-y-3 @min-[35rem]:grid-cols-8";
 const CELL = "flex min-w-0 flex-col items-center gap-0.5 text-center text-xs leading-tight";
@@ -28,12 +29,16 @@ export function OpenGrid({
   leaveRsOut,
   ownedBySlug,
   onOpen,
+  drafting,
+  onDraft,
 }: {
   id: string;
   grid: Grid<ValidObjekt>;
   leaveRsOut: boolean;
   ownedBySlug: ReadonlyMap<string, OwnedGridObjekt[]>;
   onOpen: (objekt: ValidObjekt) => void;
+  drafting: boolean;
+  onDraft: (pick: DraftPick) => void;
 }) {
   const planId = useId();
   const openAddToList = useOpenAddToList();
@@ -45,6 +50,12 @@ export function OpenGrid({
     const objekt = online ?? physical;
     return objekt && ask > 0 ? [{ objekt, ask }] : [];
   });
+  const wants = asks.map(({ objekt }) => objekt);
+  const wantOnly: DraftPick["wantOnly"] = {
+    counts: new Map(asks.map(({ objekt, ask }) => [objekt.slug, ask])),
+    version: leaveRsOut ? "original" : null,
+  };
+  const canDraft = asks.length > 0 && numbers.some((number) => number.spare > 0);
   const planLabel = m.grids_plan();
 
   return (
@@ -151,25 +162,32 @@ export function OpenGrid({
       </ul>
 
       {short && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             size="sm"
             disabled={asks.length === 0}
-            onClick={() =>
-              openAddToList(
-                asks.map(({ objekt }) => objekt),
-                {
-                  wantOnly: {
-                    counts: new Map(asks.map(({ objekt, ask }) => [objekt.slug, ask])),
-                    version: leaveRsOut ? "original" : null,
-                  },
-                },
-              )
-            }
+            onClick={() => openAddToList(wants, { wantOnly })}
           >
             {m.grids_add_missing()}
           </Button>
+          {canDraft && (
+            <Button
+              id={`${id}-draft`}
+              variant="outline"
+              size="sm"
+              loading={drafting}
+              onClick={() =>
+                onDraft({
+                  tokenIds: numbers.flatMap((number) => pickSpares(number, leaveRsOut)),
+                  wants,
+                  wantOnly,
+                })
+              }
+            >
+              {m.grids_draft_post()}
+            </Button>
+          )}
           {asks.length === 0 && (
             <span className="text-muted-foreground text-xs">{m.grids_all_on_the_way()}</span>
           )}
