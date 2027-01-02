@@ -20,7 +20,7 @@ import { m } from "@/paraglide/messages";
 
 import { postPays } from "../card-price";
 import { nearPayer } from "../near-picks";
-import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
+import { anyKey, blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
 import {
   askedThroughSets,
@@ -241,7 +241,10 @@ export function resolveGetAsks(
     }
     if (pick.objektId !== null) return [pick];
     const { askedReprint, ...anyCopy } = pick;
-    if (onList.some(listedAsAny)) return [anyCopy];
+    if (onList.some(listedAsAny)) {
+      const key = anyKey(pick.collectionSlug);
+      return [askedReprint ? { ...anyCopy, key, replaces: pick.key } : pick];
+    }
     const reprints = onList.filter((item) => item.reprint);
     const others = onList.filter((item) => !item.reprint);
     const found: OfferPick[] = [];
@@ -295,7 +298,7 @@ export const pickEstimated = (pick: OfferPick, live: Live) =>
   pick.serialEstimated ?? live.get(pick.key)?.serialEstimated ?? false;
 
 export const pickReprint = (pick: OfferPick, live: Live) =>
-  pick.reprint ?? live.get(pick.key)?.reprint;
+  pick.reprint ?? pick.askedReprint ?? live.get(pick.key)?.reprint;
 
 export function anyAvailable(
   pick: OfferPick,
@@ -389,8 +392,7 @@ export function pickProblem(
       const sets = ctx.sets?.values() ?? [];
       return goneSetReason(pick.listSlug, [pick.collectionSlug], ctx.their, sets);
     }
-    const reprintNotFound = pick.askedReprint === true;
-    if (!item || reprintNotFound) {
+    if (!item) {
       return onlyInSets(pick, ctx.sets) ? m.list_set_part_of() : m.offer_flag_not_listed();
     }
   }

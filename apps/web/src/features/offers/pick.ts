@@ -32,6 +32,8 @@ export type OfferPick = {
 
 export const anyKey = (collectionSlug: string) => `any:${collectionSlug}`;
 
+export const reprintAskKey = (collectionSlug: string) => `reprint:${collectionSlug}`;
+
 export const pickKey = (item: Pick<CandidateItem, "collectionSlug" | "objektId">) =>
   item.objektId ?? anyKey(item.collectionSlug);
 

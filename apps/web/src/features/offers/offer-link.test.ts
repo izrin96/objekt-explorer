@@ -17,7 +17,7 @@ import {
   withoutLists,
   type OfferStart,
 } from "./offer-link";
-import { anyKey } from "./pick";
+import { anyKey, reprintAskKey } from "./pick";
 
 const partner = { userId: "u-rin", name: "rin.trades" };
 
@@ -194,7 +194,10 @@ describe("offerLink and requestOf", () => {
       },
     });
     expect(link.search).toMatchObject({ ask: "artms-seoyeon-204z", reprint: true });
-    expect(request.prefill?.get?.[0]).toMatchObject({ askedReprint: true });
+    expect(request.prefill?.get?.[0]).toMatchObject({
+      key: reprintAskKey("artms-seoyeon-204z"),
+      askedReprint: true,
+    });
   });
 
   test("a set's link names one of its objekts and the set", () => {

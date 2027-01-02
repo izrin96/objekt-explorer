@@ -11,7 +11,7 @@ import {
 } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
-import type { OfferPick } from "@/features/offers/pick";
+import { type OfferPick, reprintAskKey } from "@/features/offers/pick";
 import { takeOut, takeOutAll } from "@/features/offers/quantity";
 import { partnerSet } from "@/features/offers/set-fixture";
 import { picksOfSet } from "@/features/offers/set-picks";
@@ -28,6 +28,7 @@ import {
   pickEstimated,
   pickFlags,
   pickProblem,
+  pickReprint,
   refusalOutdated,
   resolveAsks,
   resolveGetAsks,
@@ -437,7 +438,7 @@ describe("resolveGetAsks", () => {
   describe("an original and a reprint on one list", () => {
     const original = theirs("o12");
     const reprint = theirs("r1270", { reprint: true });
-    const fromRs = getAsk({ askedReprint: true });
+    const fromRs = getAsk({ key: reprintAskKey(SLUG), askedReprint: true });
 
     test("an RS tile asks for the reprint, listed first or not", () => {
       expect(keysOf(resolveGetAsks([fromRs], [original, reprint]))).toEqual(["r1270"]);
@@ -453,7 +454,7 @@ describe("resolveGetAsks", () => {
     test("with its reprint in a trade, the RS tile shows that copy blocked, not the original", () => {
       const taken = theirs("r1270", { reprint: true, reserved: true });
       const [shown] = resolveGetAsks([fromRs], [original, taken]);
-      expect(shown).toMatchObject({ key: "r1270", reprint: true, replaces: `any:${SLUG}` });
+      expect(shown).toMatchObject({ key: "r1270", reprint: true, replaces: fromRs.key });
       expect(shown!.flags?.reserved).toBe(true);
     });
 
@@ -477,11 +478,14 @@ describe("resolveGetAsks", () => {
         their: { items: [any, original] },
       };
       expect(pickProblem("get", shown!, ctx)).toBe(m.offer_flag_not_listed());
+      expect(pickReprint(shown!, ctx.live)).toBe(true);
     });
 
     test("a list that hides serials keeps the ask as any copy", () => {
       const hidden = theirs(null, { hidden: 2, copies: 2, reprint: true });
-      expect(resolveGetAsks([fromRs], [hidden])).toEqual([getAsk()]);
+      const shown = resolveGetAsks([fromRs], [hidden]);
+      expect(shown).toEqual([getAsk({ replaces: fromRs.key })]);
+      expect(takeOut([fromRs], shown[0]!)).toEqual([]);
     });
   });
 

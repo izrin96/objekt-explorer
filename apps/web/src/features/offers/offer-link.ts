@@ -4,7 +4,7 @@ import { flag } from "@/features/filters/search-schema";
 import { isSafeRedirect } from "@/lib/utils";
 
 import type { OfferPrefill, OfferRequest } from "./builder/types";
-import { anyKey } from "./pick";
+import { anyKey, reprintAskKey } from "./pick";
 
 export type OfferStart = {
   handle: string;
@@ -99,7 +99,7 @@ export function requestOf(
     ? {
         get: [
           {
-            key: search.objekt ?? anyKey(search.ask),
+            key: search.objekt ?? (search.reprint ? reprintAskKey(search.ask) : anyKey(search.ask)),
             collectionSlug: search.ask,
             objektId: search.objekt ?? null,
             serial: search.serial ?? null,
