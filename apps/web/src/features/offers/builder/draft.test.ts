@@ -457,6 +457,15 @@ describe("resolveGetAsks", () => {
       expect(shown!.flags?.reserved).toBe(true);
     });
 
+    test("with its reprint in a trade, the RS tile takes no set that holds only an original", () => {
+      const taken = theirs("r1270", { reprint: true, reserved: true });
+      const originals = partnerSet(7, [`${SLUG}:o12`, "other:x1"], { listSlug: LIST });
+      expect(keysOf(resolveGetAsks([fromRs], [taken], undefined, [originals]))).toEqual(["r1270"]);
+      const sets = new Map([[7, originals]]);
+      const ctx = { get: [fromRs], live: liveOf(original), nameOf: () => "", their: { items: [] } };
+      expect(pickProblem("get", fromRs, { ...ctx, sets })).toBe(m.offer_flag_not_listed());
+    });
+
     test("with no reprint left, the ask stays and can't be sent as any serial", () => {
       const any = theirs(null, { hidden: 0, bySerial: false, copies: 1 });
       const [shown] = resolveGetAsks([fromRs], [any, original]);

@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import type { OfferView } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
+import { parseSearch, stringifySearch } from "@/features/filters/search-params";
+
 import { counterRequest } from "./counter-request";
 import {
   backPath,
@@ -21,7 +23,7 @@ const partner = { userId: "u-rin", name: "rin.trades" };
 
 function roundTrip(start: OfferStart) {
   const link = offerLink(start);
-  const search = offerSearchSchema.parse(link.search);
+  const search = offerSearchSchema.parse(parseSearch(stringifySearch(link.search)));
   return { link, search, request: requestOf(search, partner) };
 }
 

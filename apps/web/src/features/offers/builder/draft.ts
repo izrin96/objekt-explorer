@@ -22,7 +22,13 @@ import { postPays } from "../card-price";
 import { nearPayer } from "../near-picks";
 import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
-import { askedThroughSets, picksOfSet, serialHidden, setBroken } from "../set-picks";
+import {
+  askedThroughSets,
+  fitsReprintAsk,
+  picksOfSet,
+  serialHidden,
+  setBroken,
+} from "../set-picks";
 import { itemsOnList } from "./post-items";
 import type { AddedMatches, OfferPrefill } from "./types";
 
@@ -355,7 +361,7 @@ const onlyInSets = (pick: OfferPick, sets: ReadonlyMap<number, PartnerSet> = new
       set.listSlug === pick.listSlug &&
       set.items.some((item) =>
         serialHidden(item, pick)
-          ? item.collectionSlug === pick.collectionSlug
+          ? item.collectionSlug === pick.collectionSlug && fitsReprintAsk(item, pick)
           : item.objektId === pick.objektId,
       ),
   );
@@ -383,7 +389,8 @@ export function pickProblem(
       const sets = ctx.sets?.values() ?? [];
       return goneSetReason(pick.listSlug, [pick.collectionSlug], ctx.their, sets);
     }
-    if (!item || pick.askedReprint) {
+    const reprintNotFound = pick.askedReprint === true;
+    if (!item || reprintNotFound) {
       return onlyInSets(pick, ctx.sets) ? m.list_set_part_of() : m.offer_flag_not_listed();
     }
   }

@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { flag } from "@/features/filters/search-schema";
 import { isSafeRedirect } from "@/lib/utils";
 
 import type { OfferPrefill, OfferRequest } from "./builder/types";
@@ -40,7 +41,7 @@ export const offerSearchSchema = z.object({
   postId: id,
   post: text,
   list: text,
-  mutual: z.boolean().optional().catch(undefined),
+  mutual: flag(),
   near: text,
   counter: id,
   fix: id,
@@ -48,7 +49,7 @@ export const offerSearchSchema = z.object({
   ask: text,
   objekt: text,
   serial: z.coerce.number().int().nonnegative().optional().catch(undefined),
-  reprint: z.literal(true).optional().catch(undefined),
+  reprint: flag(),
   set: id,
   from: z.string().max(2048).refine(isSafeRedirect).optional().catch(undefined),
 });
@@ -105,7 +106,7 @@ export function requestOf(
             listSlug: search.start ?? search.to ?? null,
             flags: null,
             ...(search.set !== undefined && { setId: search.set }),
-            ...(search.reprint && { askedReprint: search.reprint }),
+            ...(search.reprint && { askedReprint: true as const }),
           },
         ],
       }
