@@ -20,9 +20,15 @@ import { m } from "@/paraglide/messages";
 
 import { postPays } from "../card-price";
 import { nearPayer } from "../near-picks";
-import { blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
+import { anyKey, blockedReason, type OfferPick, type OfferSide, toPick } from "../pick";
 import { anyTop, copiesLeft, countOf, totalOf } from "../quantity";
-import { askedThroughSets, picksOfSet, serialHidden, setBroken } from "../set-picks";
+import {
+  askedThroughSets,
+  fitsReprintAsk,
+  picksOfSet,
+  serialHidden,
+  setBroken,
+} from "../set-picks";
 import { itemsOnList } from "./post-items";
 import type { AddedMatches, OfferPrefill } from "./types";
 
@@ -234,9 +240,15 @@ export function resolveGetAsks(
       pick = listed ? loose : { ...loose, setGone: true };
     }
     if (pick.objektId !== null) return [pick];
-    if (onList.some(listedAsAny)) return [pick];
+    const { askedReprint, ...anyCopy } = pick;
+    if (onList.some(listedAsAny)) {
+      const key = anyKey(pick.collectionSlug);
+      return [askedReprint ? { ...anyCopy, key, replaces: pick.key } : pick];
+    }
+    const reprints = onList.filter((item) => item.reprint);
+    const others = onList.filter((item) => !item.reprint);
     const found: OfferPick[] = [];
-    for (const copy of onList) {
+    for (const copy of askedReprint ? reprints : [...others, ...reprints]) {
       if (found.length >= countOf(pick)) break;
       if (
         copy.objektId === null ||
@@ -249,7 +261,10 @@ export function resolveGetAsks(
       taken.add(copy.objektId);
       found.push({ ...toPick(copy), replaces: pick.key });
     }
-    if (found.length === 0) return [pick];
+    if (found.length === 0) {
+      const blocked = askedReprint && reprints.find((item) => item.objektId !== null);
+      return [blocked ? { ...toPick(blocked), replaces: pick.key } : pick];
+    }
     const left = countOf(pick) - found.length;
     return left > 0 ? [...found, { ...pick, count: left }] : found;
   });
@@ -283,7 +298,7 @@ export const pickEstimated = (pick: OfferPick, live: Live) =>
   pick.serialEstimated ?? live.get(pick.key)?.serialEstimated ?? false;
 
 export const pickReprint = (pick: OfferPick, live: Live) =>
-  pick.reprint ?? live.get(pick.key)?.reprint;
+  pick.reprint ?? pick.askedReprint ?? live.get(pick.key)?.reprint;
 
 export function anyAvailable(
   pick: OfferPick,
@@ -349,7 +364,7 @@ const onlyInSets = (pick: OfferPick, sets: ReadonlyMap<number, PartnerSet> = new
       set.listSlug === pick.listSlug &&
       set.items.some((item) =>
         serialHidden(item, pick)
-          ? item.collectionSlug === pick.collectionSlug
+          ? item.collectionSlug === pick.collectionSlug && fitsReprintAsk(item, pick)
           : item.objektId === pick.objektId,
       ),
   );

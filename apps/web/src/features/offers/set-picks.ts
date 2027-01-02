@@ -136,6 +136,9 @@ export function sendablePicks(
 export const objektsIn = (picks: readonly OfferPick[]) =>
   picks.reduce((sum, pick) => sum + (pick.setId === undefined ? 1 : countOf(pick)), 0);
 
+export const fitsReprintAsk = (item: CandidateItem, ask: OfferPick) =>
+  !ask.askedReprint || item.objektId === null || item.reprint === true;
+
 export function askedThroughSets(
   ask: OfferPick,
   onList: readonly CandidateItem[],
@@ -145,7 +148,7 @@ export function askedThroughSets(
   if (ask.setId !== undefined) return here.find((set) => set.id === ask.setId) ?? null;
   const isAsked = (item: CandidateItem) =>
     ask.objektId === null
-      ? item.collectionSlug === ask.collectionSlug
+      ? item.collectionSlug === ask.collectionSlug && fitsReprintAsk(item, ask)
       : item.objektId === ask.objektId;
   const loose = onList.some(
     (item) =>

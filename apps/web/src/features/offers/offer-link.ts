@@ -1,9 +1,10 @@
 import * as z from "zod";
 
+import { flag } from "@/features/filters/search-schema";
 import { isSafeRedirect } from "@/lib/utils";
 
 import type { OfferPrefill, OfferRequest } from "./builder/types";
-import { anyKey } from "./pick";
+import { anyKey, reprintAskKey } from "./pick";
 
 export type OfferStart = {
   handle: string;
@@ -14,7 +15,12 @@ export type OfferStart = {
   counter?: number;
   fix?: number;
   startList?: string;
-  ask?: { collectionSlug: string; objektId: string | null; serial: number | null };
+  ask?: {
+    collectionSlug: string;
+    objektId: string | null;
+    serial: number | null;
+    reprint?: true;
+  };
   set?: number;
   from?: string;
 };
@@ -35,7 +41,7 @@ export const offerSearchSchema = z.object({
   postId: id,
   post: text,
   list: text,
-  mutual: z.boolean().optional().catch(undefined),
+  mutual: flag(),
   near: text,
   counter: id,
   fix: id,
@@ -43,6 +49,7 @@ export const offerSearchSchema = z.object({
   ask: text,
   objekt: text,
   serial: z.coerce.number().int().nonnegative().optional().catch(undefined),
+  reprint: flag(),
   set: id,
   from: z.string().max(2048).refine(isSafeRedirect).optional().catch(undefined),
 });
@@ -69,6 +76,7 @@ export function offerLink(start: OfferStart) {
       ask: ask.collectionSlug,
       ...(ask.objektId !== null && { objekt: ask.objektId }),
       ...(ask.serial !== null && { serial: ask.serial }),
+      ...(ask.reprint && { reprint: ask.reprint }),
       ...(start.set !== undefined && { set: start.set }),
     }),
     ...(start.from !== undefined && isSafeRedirect(start.from) && { from: start.from }),
@@ -91,13 +99,14 @@ export function requestOf(
     ? {
         get: [
           {
-            key: search.objekt ?? anyKey(search.ask),
+            key: search.objekt ?? (search.reprint ? reprintAskKey(search.ask) : anyKey(search.ask)),
             collectionSlug: search.ask,
             objektId: search.objekt ?? null,
             serial: search.serial ?? null,
             listSlug: search.start ?? search.to ?? null,
             flags: null,
             ...(search.set !== undefined && { setId: search.set }),
+            ...(search.reprint && { askedReprint: true as const }),
           },
         ],
       }
@@ -149,6 +158,7 @@ export function withoutLists(search: OfferSearch): OfferSearch {
     ask: _ask,
     objekt: _objekt,
     serial: _serial,
+    reprint: _reprint,
     set: _set,
     ...rest
   } = search;
