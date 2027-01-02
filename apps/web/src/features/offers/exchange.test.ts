@@ -124,6 +124,19 @@ describe("exchangeGroups", () => {
     expect(findMatches(leg({ collectionSlug: "lynn-101z" }), "LYNN", collections)).toBe(true);
   });
 
+  test("find takes a season by its short and its full name", () => {
+    const cool = fromPartial<ValidObjekt>({
+      member: "DoHun",
+      collectionNo: "101Z",
+      artist: "idntt",
+      season: "Cool27",
+    });
+    for (const text of ["co27", "cool27", "cool27 101", "101z", "dohun"]) {
+      expect(findMatches(leg({ collectionSlug: "cool" }), text, { cool })).toBe(true);
+    }
+    expect(findMatches(leg({ collectionSlug: "cool" }), "a26", { cool })).toBe(false);
+  });
+
   test("Send these splits by profile only for two or more, any copy last", () => {
     const main = { address: "0xa", name: "izrin96" };
     const alt = { address: "0xb", name: "izrin96_b" };

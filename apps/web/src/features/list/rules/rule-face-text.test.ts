@@ -4,7 +4,7 @@ import type { ListRuleDef } from "@repo/api/schemas/list-rule";
 
 import { check } from "@/test/check";
 
-import { ruleFaceText } from "./rule-face-text";
+import { ruleFaceText, shortNo } from "./rule-face-text";
 
 const rule = (over: Partial<ListRuleDef>): ListRuleDef => ({
   kind: "set",
@@ -111,5 +111,21 @@ describe("ruleFaceText", () => {
     const text = ruleFaceText(rule({ season: "Binary01", version: "reprint" }), { total: 4 });
     check(text.version).toBe("reprint");
     check(text.name).toBe(ruleFaceText(rule({ season: "Binary01" }), { total: 4 }).name);
+  });
+});
+
+describe("shortNo", () => {
+  test("repeats the season letter by its number", () => {
+    check(shortNo("triples", "Cream02", "117Z")).toBe("cc117");
+    check(shortNo("artms", "Ever01", "101Z")).toBe("e101");
+  });
+
+  test("names an idntt season, whose number is a year", () => {
+    check(shortNo("idntt", "Cool27", "100Z")).toBe("Cool27 100");
+  });
+
+  test("is the number alone without a season", () => {
+    check(shortNo("triples", null, "117Z")).toBe("117");
+    check(shortNo("idntt", null, "101Z")).toBe("101");
   });
 });

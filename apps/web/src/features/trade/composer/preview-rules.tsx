@@ -15,10 +15,11 @@ import { ConfirmRule } from "@/features/list/rules/confirm-rule";
 import { listRulesOptions, RULE_KEYS, ruleObjektsOptions } from "@/features/list/rules/queries";
 import { ruleInputOf } from "@/features/list/rules/rule-draft";
 import { RuleFace } from "@/features/list/rules/rule-face";
+import { shortNo } from "@/features/list/rules/rule-face-text";
 import { mergeRulePages } from "@/features/list/rules/rule-layout";
 import { RuleMenuItems } from "@/features/list/rules/rule-menu-items";
 import { useRuleFaceText } from "@/features/list/rules/use-rule-face-text";
-import { emptyRuleText, fadedNote, shortNo, useRuleText } from "@/features/list/rules/words";
+import { emptyRuleText, fadedNote, useRuleText } from "@/features/list/rules/words";
 import { CardGridSkeleton } from "@/features/objekt/card-grid";
 import { ObjektCard } from "@/features/objekt/objekt-card";
 import { versionName } from "@/features/objekt/reprint";
@@ -169,7 +170,7 @@ export function RuleObjektsSheet({ slug, rule }: { slug: string; rule: Rule }) {
   const headed = query.data?.pages[0]?.headed ?? false;
   const sections = headed
     ? groups.map((group) => ({
-        title: `${shortNo(group.season, group.collectionNo)} · ${m.rule_can_match({
+        title: `${shortNo(rule.artist, group.season, group.collectionNo)} · ${m.rule_can_match({
           count: formatCount(group.canMatch),
         })}`,
         items: group.objekts,

@@ -13,6 +13,7 @@ const seasonShortNames: Record<string, string> = {
   summer: "Su",
   autumn: "A",
   winter: "W",
+  cool: "Co",
 };
 
 function makeCollectionTags(objekt: ValidObjekt) {
@@ -46,7 +47,7 @@ function makeCollectionTags(objekt: ValidObjekt) {
   ];
 
   if (isCombinedMember(objekt.member)) {
-    const parts = objekt.member.split(" X ");
+    const parts = objekt.member.split(/ x /i);
     tags.push(...parts);
     tags.push(parts.join("x"));
   }

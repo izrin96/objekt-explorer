@@ -14,6 +14,7 @@ const SEASON_EMOJIS: Record<string, string> = {
   Summer: "☀️",
   Autumn: "🍁",
   Winter: "❄️",
+  Cool: "🧊",
 };
 
 const MEMBER_EMOJIS: Record<string, string> = {
@@ -85,10 +86,9 @@ function formatCollection(
 
   let text: string;
   if (collection.artist === "idntt") {
-    const season = showSeason
-      ? `${getSeasonEmoji(collection.season)}${collection.season.slice(-2)} `
-      : "";
-    text = `${season}${collectionNo}`;
+    const emoji = getSeasonEmoji(collection.season);
+    const season = emoji ? `${emoji}${collection.season.slice(-2)}` : collection.season;
+    text = showSeason ? `${season} ${collectionNo}` : collectionNo;
   } else {
     const seasonCode = collection.season.charAt(0);
     const seasonNumber = collection.season.slice(-2);
