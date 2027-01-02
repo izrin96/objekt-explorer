@@ -4,7 +4,9 @@ import type { Deal, DealState } from "@repo/api/schemas/chat-deal";
 import type { OfferStatus } from "@repo/api/schemas/common/offer-status";
 import { fromPartial } from "@total-typescript/shoehorn";
 
-import { dealNo, dealTone, offerPreview, rowText, rowTone, stripText } from "./deal-text";
+import { dealTone, rowText } from "@/features/offers/deal-text";
+
+import { dealNo, offerPreview, rowTone, stripText } from "./deal-text";
 
 const offer = (state: "waitingYou" | "waitingThem"): Deal => ({
   kind: "offer",

@@ -1965,6 +1965,8 @@
   "offer_mine_needs_you": "あなたの番",
   "offer_mine_waiting": "相手の返事待ち",
   "offer_mine_in_progress": "進行中",
+  "offer_history_no_trades": "終了した取引はありません",
+  "offer_history_no_offers": "終了したオファーはありません",
   "offer_mine_history": "履歴",
   "offer_open_chat": "チャットを開く",
   "offer_picker_all_mine": "すべてのObjekt",

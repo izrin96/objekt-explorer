@@ -1965,6 +1965,8 @@
   "offer_mine_needs_you": "내 차례",
   "offer_mine_waiting": "상대방 응답 대기",
   "offer_mine_in_progress": "진행 중",
+  "offer_history_no_trades": "종료된 거래가 없습니다",
+  "offer_history_no_offers": "종료된 제안이 없습니다",
   "offer_mine_history": "기록",
   "offer_open_chat": "채팅 열기",
   "offer_picker_all_mine": "내 모든 오브젝트",

@@ -1965,6 +1965,8 @@
   "offer_mine_needs_you": "Needs you",
   "offer_mine_waiting": "Waiting for them",
   "offer_mine_in_progress": "In progress",
+  "offer_history_no_trades": "No ended trades",
+  "offer_history_no_offers": "No ended offers",
   "offer_mine_history": "History",
   "offer_open_chat": "Open chat",
   "offer_picker_all_mine": "All your objekts",
