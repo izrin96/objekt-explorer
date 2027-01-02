@@ -1,6 +1,11 @@
 import type { ChatTarget } from "@repo/api/schemas/chat";
 import type { CollectionFilters } from "@repo/api/schemas/common/filters";
-import type { CandidateCursor, HistoryCursor, PickerNarrowing } from "@repo/api/schemas/offer";
+import type {
+  CandidateCursor,
+  HistoryCursor,
+  MineHistory,
+  PickerNarrowing,
+} from "@repo/api/schemas/offer";
 import { type QueryClient, keepPreviousData } from "@tanstack/react-query";
 
 import { type GiveMatch, matchInput } from "@/features/offers/builder/post-choice";
@@ -129,9 +134,9 @@ export const giveWantedOptions = (
     }),
   });
 
-export const mineOptions = () =>
+export const mineOptions = (history: MineHistory) =>
   orpc.offer.mine.infiniteOptions({
-    input: (cursor: HistoryCursor | undefined) => ({ cursor }),
+    input: (cursor: HistoryCursor | undefined) => ({ cursor, history }),
     initialPageParam: undefined as HistoryCursor | undefined,
     getNextPageParam: (page) => page.history.nextCursor ?? undefined,
     staleTime: LOADER_READ_STALE_MS,

@@ -101,8 +101,8 @@ export const offerRouter = {
 
   mine: authed
     .input(mineInputSchema)
-    .handler(async ({ input: { cursor }, context: { session } }) =>
-      fetchMine(session.user.id, cursor),
+    .handler(async ({ input: { cursor, history }, context: { session } }) =>
+      fetchMine(session.user.id, history, cursor),
     ),
 
   trade: authed

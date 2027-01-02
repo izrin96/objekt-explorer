@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { check } from "@/test/check";
 
 import { trade } from "./trade-fixture";
-import { tradeMenuItems } from "./trade-menu-items";
+import { askCancelState, tradeMenuItems } from "./trade-menu-items";
 
 const keys = (t: ReturnType<typeof trade>) => tradeMenuItems(t, true).map((item) => item.key);
 
@@ -49,5 +49,23 @@ describe("tradeMenuItems", () => {
       check(items[0]?.reason).toBe(null);
       expect(keys(trade({ status, canReport: false }))).toEqual([]);
     }
+  });
+});
+
+describe("askCancelState", () => {
+  const locked = trade({ canCancel: false, cancelLocked: true });
+
+  test("now once cancelling alone is off, later after a decline", () => {
+    check(askCancelState(locked)).toBe("now");
+    check(askCancelState({ ...locked, cancelAskOpensAt: "2026-10-20T00:00:00.000Z" })).toBe(
+      "later",
+    );
+  });
+
+  test("none while Cancel works, a request is open or the trade has ended", () => {
+    check(askCancelState(trade())).toBe(null);
+    const request = {} as NonNullable<typeof locked.cancelRequest>;
+    check(askCancelState({ ...locked, cancelRequest: request })).toBe(null);
+    check(askCancelState({ ...locked, status: "completed" })).toBe(null);
   });
 });

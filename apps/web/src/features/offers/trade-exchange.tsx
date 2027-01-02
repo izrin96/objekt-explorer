@@ -7,7 +7,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import type { TradeView } from "@repo/api/schemas/offer";
-import { type MouseEvent, type Ref, useId } from "react";
+import { type MouseEvent, type Ref, type RefObject, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -168,7 +168,7 @@ export function TradeExchange({
   collections: Collections;
   state: ExchangeState;
   ref?: Ref<HTMLElement>;
-  headingRef?: Ref<HTMLHeadingElement>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const titleId = useId();
   const ended = trade.status !== "in_progress";
@@ -308,7 +308,12 @@ export function TradeExchange({
                 ))
               )}
               {side.key === "get" ? (
-                <StillWanted tradeId={trade.id} legs={side.legs} collections={collections} />
+                <StillWanted
+                  tradeId={trade.id}
+                  legs={side.legs}
+                  collections={collections}
+                  headingRef={headingRef}
+                />
               ) : null}
               {topupIn === side.key && trade.topup ? (
                 <p className={cn(TONE_INK.warning, "flex items-start gap-1.5 text-sm text-pretty")}>

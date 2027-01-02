@@ -2,18 +2,25 @@ import { db } from "@repo/db";
 import { offer, trade, tradeLeg } from "@repo/db/schema";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
+import { mineGroups } from "../../lib/mine-groups";
 import { shownCancelReason } from "../../lib/offer-rules";
+import { DAY_MS } from "../../lib/time";
+import { unique } from "../../lib/unique";
+import { dealFor } from "../../schemas/chat-deal";
 import {
   HISTORY_PAGE_SIZE,
   type HistoryCursor,
+  type MineHistory,
   type MineRow,
   type OfferCancelReason,
   type OfferStatus,
   type Progress,
+  RATE_WINDOW_DAYS,
   type TradeCancelReason,
   type TradeStatus,
 } from "../../schemas/offer";
 import { fetchPartners, hydrateCards } from "../chat";
+import { readDeals } from "../chat/deal";
 import { offersOf, openOffersWhere } from "./cancel";
 import { progressColumns } from "./trade-row";
 import { fetchOffers, offerItemCards, topupView, itemViews } from "./view";
@@ -45,7 +52,8 @@ function historyEntry(row: HistoryRow): MineEntry {
       };
 }
 
-const GROUP_LIMIT = 100;
+const OFFERS_LIMIT = 200;
+const TRADES_LIMIT = 100;
 
 /** Open offers waiting on `me` to answer. */
 export const needsYouWhere = (me: string) =>
@@ -65,7 +73,11 @@ async function fetchProgress(tradeIds: number[]): Promise<Map<number, Progress>>
 }
 
 /** Needs you, Waiting on them and In progress on the first page; History paged by `cursor`. */
-export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
+export async function fetchMine(
+  me: string,
+  history: MineHistory,
+  cursor: HistoryCursor | undefined,
+) {
   const now = new Date();
   const groupsQuery = cursor
     ? null
@@ -73,13 +85,12 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
         db
           .select({
             id: offer.id,
-            toUserId: offer.toUserId,
             at: sql<string>`${offer.createdAt}::text`,
           })
           .from(offer)
           .where(openOffersWhere(offersOf(me)))
           .orderBy(desc(offer.createdAt))
-          .limit(GROUP_LIMIT * 2),
+          .limit(OFFERS_LIMIT),
         db
           .select({
             id: trade.id,
@@ -89,11 +100,10 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
           .from(trade)
           .where(inProgressWhere(me))
           .orderBy(desc(trade.acceptedAt))
-          .limit(GROUP_LIMIT),
+          .limit(TRADES_LIMIT),
       ]);
 
-  const history = await db.execute<HistoryRow>(sql`
-    SELECT * FROM (
+  const endedOffers = sql`
       SELECT 'offer' AS kind, o.id, o.id AS offer_id,
         CASE WHEN o.status = 'open' THEN 'expired' ELSE o.status END AS status,
         o.cancel_reason,
@@ -101,22 +111,35 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
       FROM offer o
       WHERE (o.from_user_id = ${me} OR o.to_user_id = ${me})
         AND (o.status IN ('declined', 'withdrawn', 'countered', 'cancelled', 'expired')
-          OR (o.status = 'open' AND o.expires_at <= now()))
-      UNION ALL
-      SELECT 'trade', t.id, t.offer_id, t.status, t.cancel_reason,
-        coalesce(t.ended_at, t.accepted_at)::text
+          OR (o.status = 'open' AND o.expires_at <= now()))`;
+  const endedTrades = sql`
+      SELECT 'trade' AS kind, t.id, t.offer_id, t.status, t.cancel_reason,
+        coalesce(t.ended_at, t.accepted_at)::text AS at
       FROM trade t
-      WHERE (t.user_a = ${me} OR t.user_b = ${me}) AND t.status <> 'in_progress'
-    ) h
+      WHERE (t.user_a = ${me} OR t.user_b = ${me}) AND t.status <> 'in_progress'`;
+  const endedSql = {
+    all: sql`${endedOffers} UNION ALL ${endedTrades}`,
+    offers: endedOffers,
+    trades: endedTrades,
+  }[history];
+  const ended = await db.execute<HistoryRow>(sql`
+    SELECT * FROM (${endedSql}) h
     ${cursor ? sql`WHERE (h.at::timestamptz, h.kind, h.id) < (${cursor.at}::timestamptz, ${cursor.kind}, ${cursor.id})` : sql``}
     ORDER BY h.at::timestamptz DESC, h.kind DESC, h.id DESC
     LIMIT ${HISTORY_PAGE_SIZE + 1}
   `);
 
   const groups = groupsQuery ? await groupsQuery : null;
-  const historyPage = history.rows.slice(0, HISTORY_PAGE_SIZE).map(historyEntry);
-  const openOffers = groups?.[0] ?? [];
-  const inProgress: MineEntry[] = (groups?.[1] ?? []).map((t) => ({
+  const historyPage = ended.rows.slice(0, HISTORY_PAGE_SIZE).map(historyEntry);
+  const openOffers: MineEntry[] = (groups?.[0] ?? []).map((o) => ({
+    kind: "offer",
+    id: o.id,
+    offerId: o.id,
+    status: "open",
+    cancelReason: null,
+    at: o.at,
+  }));
+  const running: MineEntry[] = (groups?.[1] ?? []).map((t) => ({
     kind: "trade",
     id: t.id,
     offerId: t.offerId,
@@ -124,24 +147,8 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
     cancelReason: null,
     at: t.at,
   }));
-  const toEntry = (o: (typeof openOffers)[number]): MineEntry => ({
-    kind: "offer",
-    id: o.id,
-    offerId: o.id,
-    status: "open",
-    cancelReason: null,
-    at: o.at,
-  });
-  const needsYou = openOffers
-    .filter((o) => o.toUserId === me)
-    .slice(0, GROUP_LIMIT)
-    .map(toEntry);
-  const waiting = openOffers
-    .filter((o) => o.toUserId !== me)
-    .slice(0, GROUP_LIMIT)
-    .map(toEntry);
-
-  const all = [...needsYou, ...waiting, ...inProgress, ...historyPage];
+  const open = [...openOffers, ...running];
+  const all = [...open, ...historyPage];
   const [offers, progressOf] = await Promise.all([
     fetchOffers(
       all.map((entry) => entry.offerId),
@@ -149,7 +156,18 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
     ),
     fetchProgress(all.flatMap((entry) => (entry.kind === "trade" ? [entry.id] : []))),
   ]);
-  const [partners, { copyOf, collections }] = await Promise.all([
+  const rateableSince = now.getTime() - RATE_WINDOW_DAYS * DAY_MS;
+  const mayHaveDeal = [
+    ...open,
+    ...historyPage.filter(
+      (entry) => entry.kind === "trade" && new Date(entry.at).getTime() >= rateableSince,
+    ),
+  ];
+  const [deals, partners, { copyOf, collections }] = await Promise.all([
+    readDeals(
+      me,
+      unique(mayHaveDeal.flatMap((entry) => offers.get(entry.offerId)?.conversation_id ?? [])),
+    ),
     fetchPartners(
       [...offers.values()].map((o) => (o.from_user_id === me ? o.to_user_id : o.from_user_id)),
     ),
@@ -162,6 +180,7 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
       source.from_user_id === me ? source.to_user_id : source.from_user_id,
     );
     if (!partner) return [];
+    const dealRow = deals.get(source.conversation_id)?.find((row) => row.offerId === entry.offerId);
     return [
       {
         ...entry,
@@ -169,6 +188,7 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
         conversationId: source.conversation_id,
         partner,
         yourTurn: entry.kind === "offer" && entry.status === "open" && source.to_user_id === me,
+        deal: dealRow ? dealFor(dealRow, me, now) : null,
         ...itemViews(source, me, copyOf),
         topup: topupView(source, source.from_user_id === me),
         progress: entry.kind === "trade" ? (progressOf.get(entry.id) ?? null) : null,
@@ -177,15 +197,9 @@ export async function fetchMine(me: string, cursor: HistoryCursor | undefined) {
     ];
   };
 
-  const last = history.rows.length > HISTORY_PAGE_SIZE ? historyPage.at(-1) : undefined;
+  const last = ended.rows.length > HISTORY_PAGE_SIZE ? historyPage.at(-1) : undefined;
   return {
-    groups: groups
-      ? {
-          needsYou: needsYou.flatMap(toRow),
-          waiting: waiting.flatMap(toRow),
-          inProgress: inProgress.flatMap(toRow),
-        }
-      : null,
+    groups: groups ? mineGroups(open.flatMap(toRow)) : null,
     history: {
       items: historyPage.flatMap(toRow),
       nextCursor: last ? { at: last.at, kind: last.kind, id: last.id } : null,
