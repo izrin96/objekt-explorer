@@ -4,7 +4,6 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-import { PendingStatus } from "@/components/router/pending";
 import { Button } from "@/components/ui/button";
 import { useArtistScopeNarrowed, useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { useSelectedArtists } from "@/features/artist/use-selected-artists";
@@ -176,6 +175,18 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     enabled: hydrated && rows.length > 0,
   });
 
+  const waiting = unsent || query.isPending;
+  const failed = query.isError && people.length === 0;
+  const empty = people.length === 0 && !query.hasNextPage;
+  const status =
+    waiting || query.isPlaceholderData
+      ? m.status_loading()
+      : failed
+        ? m.common_error_loading_data()
+        : empty
+          ? m.trade_browse_empty_title()
+          : null;
+
   return (
     <AddToListProvider>
       <BrowseIntro forYou={forYou} signedIn={!!user} onNew={() => openComposer(NEW_POST)} />
@@ -238,14 +249,16 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
         </p>
       )}
 
-      {unsent || query.isPending || (query.isPlaceholderData && people.length === 0) ? (
-        <>
-          <PendingStatus />
-          <BrowseFeedSkeleton />
-        </>
-      ) : query.isError && people.length === 0 ? (
+      {/* always here, since a screen reader may skip a status that arrives with its text, and
+          outside the list's busy region, which may hold back what is in it */}
+      <p role="status" className="sr-only">
+        {status}
+      </p>
+      {waiting || (query.isPlaceholderData && people.length === 0) ? (
+        <BrowseFeedSkeleton />
+      ) : failed ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : people.length === 0 && !query.hasNextPage ? (
+      ) : empty ? (
         <BrowseEmpty
           search={search}
           forYou={forYou}

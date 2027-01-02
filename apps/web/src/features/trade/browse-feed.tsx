@@ -3,7 +3,6 @@ import type { ValidObjekt } from "@repo/lib/types/objekt";
 import type { ComponentProps } from "react";
 import { WindowVirtualizer } from "virtua";
 
-import { PendingStatus } from "@/components/router/pending";
 import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -59,16 +58,12 @@ export function BrowseFeed({
 }) {
   return (
     <div>
-      {/* outside the busy region, which may hold back what is in it, and out of its dimming */}
       {isPlaceholderData ? (
-        <>
-          <PendingStatus />
-          <div className="pointer-events-none sticky top-13 z-10 flex h-0 items-start justify-center">
-            <span className="bg-popover mt-4 rounded-full border p-2">
-              <Spinner aria-hidden role={undefined} className="size-5" />
-            </span>
-          </div>
-        </>
+        <div className="pointer-events-none sticky top-13 z-10 flex h-0 items-start justify-center">
+          <span className="bg-popover mt-4 rounded-full border p-2">
+            <Spinner aria-hidden role={undefined} className="size-5" />
+          </span>
+        </div>
       ) : null}
       <div
         role="region"

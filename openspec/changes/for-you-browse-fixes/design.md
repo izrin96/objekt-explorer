@@ -49,7 +49,7 @@ While `query.isPlaceholderData` and rows show:
 
 - The rows get `inert` and the dimming they have today. `inert` stops presses and focus, and hides the rows from a screen reader.
 - A `Spinner` stands over their top in a strip of no height, sticky below the top bar, so it takes no room and is still seen after scrolling. It is hidden from screen readers, like the one in `spin-outcome.tsx`.
-- `PendingStatus` carries the words. It and the spinner stand **outside** the list's region: the region is `aria-busy`, which lets a screen reader hold back anything inside it, and the spinner would be dimmed too.
+- One status line in `BrowseView` carries the words. It is always in the page and only its text changes, since a screen reader may skip a status that arrives with its text already in it: loading, then nothing, the error, or that there are no posts. It and the spinner stand **outside** the list's region: the region is `aria-busy`, which lets a screen reader hold back anything inside it, and the spinner would be dimmed too.
 
 A spinner in a line of its own above the list would push the list down, which is B5 again. A spinner in the pressed control would need one in every filter.
 
