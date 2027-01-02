@@ -198,6 +198,7 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
               urlType={search.type ?? "all"}
               list={search.list}
               tradeLists={tradeLists}
+              listReady={query.isSuccess && !query.isPlaceholderData}
               onChange={(patch) => {
                 const next = { ...search, match: mode, ...patch };
                 setSearch({

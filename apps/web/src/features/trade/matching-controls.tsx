@@ -35,6 +35,7 @@ type MatchingProps = {
   urlType: PostType;
   list: string | undefined;
   tradeLists: readonly TradeList[];
+  listReady: boolean;
   onChange: (patch: { match?: Mode; list?: string | undefined }) => void;
 };
 
@@ -42,13 +43,13 @@ function MutualButton({
   pressed,
   onChange,
   count,
-  shown,
 }: {
   pressed: boolean;
   onChange: (on: boolean) => void;
-  count: number;
-  shown: string;
+  count: number | undefined;
 }) {
+  const shown =
+    count === undefined ? null : count > COUNT_CAP ? `${COUNT_CAP}+` : formatCount(count);
   return (
     <TogglePrimitive
       pressed={pressed}
@@ -61,14 +62,14 @@ function MutualButton({
         />
       }
       aria-label={
-        count > 0
+        shown && count
           ? m.trade_tab_with_count({ label: m.trade_mutual_only(), count: shown })
           : undefined
       }
     >
       {m.trade_mutual_only()}
-      {count > 0 ? (
-        <span aria-hidden className="text-muted-foreground text-xs">
+      {count !== 0 ? (
+        <span aria-hidden className="text-muted-foreground min-w-[2ch] text-xs">
           {shown}
         </span>
       ) : null}
@@ -77,14 +78,15 @@ function MutualButton({
 }
 
 export function MatchingControls(props: MatchingProps) {
-  const { mode, urlType, list, tradeLists, onChange } = props;
+  const { mode, urlType, list, tradeLists, listReady, onChange } = props;
   const mutual = mode === "mutual";
   const scope = scopeOf(mode, urlType);
   const selected = comparedList(list, tradeLists, scope);
-  const { data: count = 0 } = useQuery(
-    mutualCountOptions(comparedList(list, tradeLists, scopeOf("mutual", urlType))?.slug),
-  );
-  const shown = count > COUNT_CAP ? `${COUNT_CAP}+` : formatCount(count);
+  // asked beside the feed on a cold cache, the count ranks everyone a second time
+  const { data, isError } = useQuery({
+    ...mutualCountOptions(comparedList(list, tradeLists, scopeOf("mutual", urlType))?.slug),
+    enabled: listReady,
+  });
 
   const setMutual = (on: boolean) => {
     const next: Mode = on ? "mutual" : "any";
@@ -134,7 +136,11 @@ export function MatchingControls(props: MatchingProps) {
         onChange={(value) => onChange({ list: value === ALL_LISTS ? undefined : value })}
       />
       <span className="flex items-center gap-1">
-        <MutualButton pressed={mutual} onChange={setMutual} count={count} shown={shown} />
+        <MutualButton
+          pressed={mutual}
+          onChange={setMutual}
+          count={data ?? (isError ? 0 : undefined)}
+        />
         <MatchHelp />
       </span>
     </>

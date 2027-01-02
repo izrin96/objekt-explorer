@@ -48,6 +48,8 @@ New post and Edit post are `/trade/new` (`features/trade/composer/`), opened onl
 
 The server starts the feed for `/trade/for-you` and doesn't wait for it: the page goes out with placeholder rows, and the feed follows in the same response. A fast feed is there before the page hydrates, so `BrowseView` reads it through `data`, which is empty until then. Anything new drawn from `query.data` on For you's first render is a hydration error.
 
+The Can swap count waits for the feed (`listReady`). The feed caches everyone it ranks and the count reads that; asked beside it on a cold cache, the count ranks them a second time. The button holds its room meanwhile.
+
 ## Person and post pages
 
 `/trade/@<handle>` and `/trade/@<handle>/<anchor slug>` (`routes/(container)/trade/@{$handle}/`). Links into them take `preload={false}`, since a page's loader reads the row against the feed's rate limit. The owner is `userId === user.id`, not the row. Bump stays per person (Your posts, the own person page, the post page) and stays out of a post's ⋯ menu.
