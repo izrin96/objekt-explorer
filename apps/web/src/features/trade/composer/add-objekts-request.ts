@@ -42,3 +42,14 @@ export function withoutHeld<T>(
   const gone = new Set(held);
   return new Map([...ticked].filter(([key]) => !gone.has(key)));
 }
+
+/** An entry's `id` is its row's, so a copy is told by its token id. */
+export function heldKeys(entries: readonly { slug: string; tokenId?: string }[]): string[] {
+  return entries.flatMap(({ slug, tokenId }) => (tokenId === undefined ? [slug] : [tokenId, slug]));
+}
+
+/** What stays once an Add of `sent` is done: a tick made meanwhile, with the price and note. */
+export function afterAdd<T>(kept: Kept<T>, sent: Iterable<string>): Kept<T> {
+  const ticked = withoutHeld(kept.ticked, sent);
+  return ticked.size === 0 ? NOTHING_KEPT : { ...kept, ticked };
+}

@@ -53,7 +53,7 @@ import { unshownEntriesOptions } from "../queries";
 import { SetTiles } from "../set-tile";
 import { entrySetViews } from "../set-tiles";
 import { AddObjektsSheet } from "./add-objekts";
-import { type Kept, NOTHING_KEPT, withoutHeld } from "./add-objekts-request";
+import { afterAdd, heldKeys, type Kept, NOTHING_KEPT, withoutHeld } from "./add-objekts-request";
 import { AllObjektsSheet } from "./all-objekts";
 import { CopyIntoDialog } from "./copy-into-dialog";
 import type { FollowChoice } from "./follow-choices";
@@ -145,6 +145,8 @@ export function ComposerPreview({
   const keep = (slug: string, update: (prev: Kept<ValidObjekt>) => Kept<ValidObjekt>) =>
     setKept((all) => ({ ...all, [slug]: update(all[slug] ?? NOTHING_KEPT) }));
   const opener = useRef<HTMLElement | null>(null);
+  // the sheet now up, which an Add that finishes late compares itself with
+  const session = useRef(0);
   const section = useRef<HTMLElement>(null);
   const bottom = sheet?.view === "add" || sheet?.view === "all";
   const finalFocus = () => {
@@ -236,10 +238,16 @@ export function ComposerPreview({
       from ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (view.view === "add" && kept[view.slug]) {
       const entries = queryClient.getQueryData(listEntriesOptions(view.slug, []).queryKey) ?? [];
-      const held = entries.flatMap((entry) => [entry.id, entry.slug]);
+      const held = heldKeys(
+        entries.map((entry) => ({
+          slug: entry.slug,
+          tokenId: "tokenId" in entry ? entry.tokenId : undefined,
+        })),
+      );
       keep(view.slug, (prev) => ({ ...prev, ticked: withoutHeld(prev.ticked, held) }));
     }
-    setSheet((prev) => ({ ...view, session: (prev?.session ?? 0) + 1 }));
+    session.current += 1;
+    setSheet({ ...view, session: session.current });
     setSheetOpen(true);
   };
 
@@ -396,10 +404,12 @@ export function ComposerPreview({
               slug={sheet.slug}
               name={sheet.name}
               focusTitle={sheet.focusTitle}
-              onDone={() => setSheetOpen(false)}
+              onDone={() => {
+                if (session.current === sheet.session) setSheetOpen(false);
+              }}
               kept={kept[sheet.slug] ?? NOTHING_KEPT}
               onKeep={(update) => keep(sheet.slug, update)}
-              onAdded={() => keep(sheet.slug, () => NOTHING_KEPT)}
+              onAdded={(sent) => keep(sheet.slug, (prev) => afterAdd(prev, sent))}
             />
           ) : sheet?.view === "rule" ? (
             <RuleForm

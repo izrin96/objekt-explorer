@@ -48,7 +48,7 @@ export function AddObjektsSheet({
   focusTitle?: boolean;
   kept: Kept<ValidObjekt>;
   onKeep: (update: (prev: Kept<ValidObjekt>) => Kept<ValidObjekt>) => void;
-  onAdded: () => void;
+  onAdded: (sent: readonly string[]) => void;
 }) {
   const stored = useQuery(listFindOptions(slug, true));
   const title = useRef<HTMLHeadingElement>(null);
@@ -91,7 +91,7 @@ function AddObjektsBody({
   onDone: () => void;
   kept: Kept<ValidObjekt>;
   onKeep: (update: (prev: Kept<ValidObjekt>) => Kept<ValidObjekt>) => void;
-  onAdded: () => void;
+  onAdded: (sent: readonly string[]) => void;
 }) {
   const profiles = useUserProfiles();
   const add = useAddToList();
@@ -123,19 +123,20 @@ function AddObjektsBody({
     });
 
   const submit = () => {
-    const request = addObjektsRequest(list, [...ticked.keys()], price);
+    const sent = [...ticked.keys()];
+    const request = addObjektsRequest(list, sent, price);
     if (!request) return;
-    // the promise settles after the sheet is closed too, where the callback would not run
-    void add
-      .mutateAsync(request, {
-        onSuccess: (result) => {
-          toastManager.add(
-            addedToast(result, { listType: list.listType, dropped: 0, owner, profileName }),
-          );
-          onDone();
-        },
-      })
-      .then(onAdded, () => {});
+    // the promise settles after the sheet is closed too, where a callback would not run
+    void add.mutateAsync(request).then(
+      (result) => {
+        toastManager.add(
+          addedToast(result, { listType: list.listType, dropped: 0, owner, profileName }),
+        );
+        onAdded(sent);
+        onDone();
+      },
+      () => {},
+    );
   };
 
   const count = ticked.size;
