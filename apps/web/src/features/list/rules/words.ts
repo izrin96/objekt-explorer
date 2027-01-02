@@ -27,13 +27,3 @@ export function fadedNote(version: ObjektVersion | null, isOwner: boolean) {
 
 export const emptyRuleText = (version: ObjektVersion | null | undefined) =>
   version === "reprint" ? m.rule_no_reprints() : m.rule_no_collections();
-
-export const shortNo = (season: string | null, collectionNo: string) =>
-  `${
-    season
-      ? season
-          .charAt(0)
-          .toLowerCase()
-          .repeat(Number(season.slice(-2)) || 1)
-      : ""
-  }${collectionNo.replace(/[A-Z]$/, "")}`;

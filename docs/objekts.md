@@ -14,7 +14,7 @@ A new finding goes here with its label. How our jobs use a fact stays in that pa
 - An **objekt** is one token: one owner, one serial. A **collection** is what it is a copy of, such as Atom01 JiWoo 107Z: season, member, number. (Code)
 - Our slug comes from the name in Cosmo's metadata without its `#…` (`handleCollection`, `apps/indexer/src/main.ts`). Two things with one name are one collection to us. (Code)
 - A number ending in `Z` is **online** (digital). Any other, mostly `A`, is **offline**: a physical card, scanned by QR code. (Code: `collectionFields`, `apps/indexer/src/collection-fields.ts`)
-- Artists: tripleS, ARTMS and idntt. tripleS and ARTMS use seasons Atom, Binary, Cream, Divine and Ever, then start again as 02. idntt uses Spring25, Summer25 and so on.
+- Artists: tripleS, ARTMS and idntt. tripleS and ARTMS use seasons Atom, Binary, Cream, Divine and Ever, then start again as 02. idntt uses Spring25, Summer25 and so on (Cool27 too), where the number is a year, not a round. So the short form that repeats the season's letter (`CC366` for Cream02 366) is never built for idntt: its season is written by name (`Cool27 100`).
 
 ## Classes
 

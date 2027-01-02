@@ -1,4 +1,4 @@
-import { type ListRuleDef, ruleParts } from "@repo/api/schemas/list-rule";
+import { collectionCode, type ListRuleDef, ruleParts } from "@repo/api/schemas/list-rule";
 import type { ObjektVersion } from "@repo/lib/reprint";
 
 import { formatCount } from "@/lib/number";
@@ -41,4 +41,9 @@ export function ruleFaceText(
     prio:
       rule.prio.length > 0 ? m.rule_prio_line({ members: joinList(rule.prio, "compact") }) : null,
   };
+}
+
+export function shortNo(artist: string, season: string | null, collectionNo: string) {
+  const code = collectionCode(artist, season ?? "", collectionNo).trim();
+  return artist === "idntt" ? code : code.toLowerCase();
 }
