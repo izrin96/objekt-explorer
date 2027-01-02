@@ -1,6 +1,6 @@
 import type { OwnedByFilters } from "@repo/api/schemas/objekts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { toastManager } from "@/components/ui/toast";
 import { NEW_POST } from "@/features/trade/composer/link";
@@ -22,6 +22,8 @@ export type DraftPick = Pick<DraftInput, "tokenIds" | "wants" | "wantOnly">;
 export function useDraftPost(address: string, artist: OwnedByFilters["artist"]) {
   const queryClient = useQueryClient();
   const openComposer = useOpenComposer();
+  // a second press can arrive before the button is drawn as busy
+  const making = useRef(false);
 
   const leftOutText = (leftOut: number) => m.grids_draft_left_out({ count: formatCount(leftOut) });
   const readCopies = () =>
@@ -68,6 +70,7 @@ export function useDraftPost(address: string, artist: OwnedByFilters["artist"]) 
     },
     // not returned: opening the composer doesn't wait for these
     onSettled: () => {
+      making.current = false;
       void queryClient.invalidateQueries({ queryKey: currentUserOptions.queryKey });
       void queryClient.invalidateQueries({ queryKey: orpc.trade.key() });
     },
@@ -88,11 +91,14 @@ export function useDraftPost(address: string, artist: OwnedByFilters["artist"]) 
 
   return {
     drafting: isPending,
-    draft: (rowId: string, pick: DraftPick) =>
+    draft: (rowId: string, pick: DraftPick) => {
+      if (making.current) return;
+      making.current = true;
       mutate(
         { rowId, ...pick },
         // skipped once the tab is gone, so the composer never opens over another page
         { onSuccess: ({ have, want }) => openComposer({ ...NEW_POST, kind: "swap", have, want }) },
-      ),
+      );
+    },
   };
 }
