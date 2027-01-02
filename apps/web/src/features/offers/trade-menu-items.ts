@@ -15,6 +15,14 @@ type TradeMenuItem = {
   reason: string | null;
 };
 
+/** Whether Ask to cancel is offered, by the menu and the stuck card: `later` after a decline. */
+export function askCancelState(
+  trade: Pick<Trade, "status" | "canCancel" | "cancelRequest" | "cancelAskOpensAt">,
+) {
+  if (trade.status !== "in_progress" || trade.canCancel || trade.cancelRequest) return null;
+  return trade.cancelAskOpensAt ? "later" : "now";
+}
+
 export function tradeMenuItems(trade: Trade, hydrated: boolean) {
   const list: TradeMenuItem[] = [];
   const inProgress = trade.status === "in_progress";
@@ -42,7 +50,7 @@ export function tradeMenuItems(trade: Trade, hydrated: boolean) {
             ? m.offer_refused_indexer_behind()
             : "",
     });
-    if (!trade.canCancel && !trade.cancelRequest) {
+    if (askCancelState(trade)) {
       const opens = trade.cancelAskOpensAt;
       list.push({
         key: "askCancel",

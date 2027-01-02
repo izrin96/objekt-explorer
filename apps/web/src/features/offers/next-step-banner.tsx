@@ -45,6 +45,7 @@ import { partnerHandle } from "./offer-link";
 import type { Collections } from "./pick";
 import { StatusBadge } from "./status-badge";
 import { Feedback } from "./trade-feedback";
+import { askCancelState } from "./trade-menu-items";
 import { TradeSteps } from "./trade-steps";
 import { DecideActions, Serial } from "./wrong-copy";
 
@@ -60,6 +61,9 @@ const ICONS: Record<NextStep["kind"], Icon> = {
   theyDecide: WarningIcon,
   theirTurn: ClockIcon,
 };
+
+/** Beside the icon, and under it on the narrowest phones. */
+export const CARD_COLUMN = "col-start-2 max-[20.375rem]:col-span-2 max-[20.375rem]:col-start-1";
 
 type View = {
   title: ReactNode;
@@ -77,6 +81,7 @@ export function NextStepBanner({
   needsYou,
   onCancel,
   onReport,
+  onAskCancel,
   onShowNeeds,
 }: {
   trade: Trade;
@@ -86,6 +91,7 @@ export function NextStepBanner({
   needsYou: number;
   onCancel: () => void;
   onReport: () => void;
+  onAskCancel: () => void;
   onShowNeeds: () => void;
 }) {
   const hydrated = useHydrated();
@@ -227,6 +233,12 @@ export function NextStepBanner({
           body: hydrated
             ? m.offer_next_stuck_body({ date: shortDate(new Date(tradeEnd(trade)).toISOString()) })
             : null,
+          actions:
+            askCancelState(trade) === "now" ? (
+              <Button variant="outline" size="sm" onClick={onAskCancel}>
+                {m.offer_cancel_ask()}
+              </Button>
+            ) : null,
         };
       case "theyDecide": {
         const sent = (
@@ -285,21 +297,47 @@ export function NextStepBanner({
         TONE_EDGE[tone],
       )}
     >
-      <div className="flex flex-wrap gap-4 p-4 sm:p-5">
+      {/* Below sm the deadline is a line under the chip; from sm, a column at the end */}
+      <div
+        className={cn(
+          "grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_auto_1fr] gap-x-4 p-4 sm:grid-rows-[auto_1fr] sm:p-5",
+          deadline && "sm:grid-cols-[auto_minmax(0,1fr)_auto]",
+        )}
+      >
         <span
           aria-hidden
           className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-lg",
+            "col-start-1 row-span-3 row-start-1 grid size-11 shrink-0 place-items-center rounded-lg max-[20.375rem]:row-span-1 max-[20.375rem]:mb-4 sm:row-span-2",
             TONE_FILL[tone],
             TONE_INK[tone],
           )}
         >
           <StepIcon weight="bold" className="size-5.5" />
         </span>
-        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
+        <div className={cn(CARD_COLUMN, "flex flex-col")}>
           <StatusBadge tone={tone} className="self-start bg-transparent dark:bg-transparent">
             {bannerChipText(step)}
           </StatusBadge>
+        </div>
+        {deadline ? (
+          <div
+            className={cn(
+              CARD_COLUMN,
+              "mt-1.5 flex flex-wrap items-baseline gap-x-1 text-sm sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:min-w-36 sm:flex-col sm:items-stretch sm:gap-0.5 sm:text-end",
+            )}
+          >
+            <span className="text-muted-foreground sm:text-xs">{deadline.label}</span>
+            <span className={cn("font-semibold sm:text-xl sm:tabular-nums", TONE_INK[tone])}>
+              {deadline.value}
+            </span>
+            {deadline.note ? (
+              <span className="text-muted-foreground sm:ms-auto sm:max-w-52 sm:text-xs">
+                {deadline.note}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <div className={cn(CARD_COLUMN, "mt-1.5 flex min-w-0 flex-col gap-1.5")}>
           <h1
             id={titleId}
             className="text-lg leading-snug font-semibold text-pretty wrap-anywhere sm:text-xl"
@@ -345,19 +383,6 @@ export function NextStepBanner({
             </div>
           ) : null}
         </div>
-        {deadline ? (
-          <div className="flex min-w-36 shrink-0 flex-col gap-0.5 sm:text-end">
-            <span className="text-muted-foreground text-xs">{deadline.label}</span>
-            <span className={cn("text-xl font-semibold tabular-nums", TONE_INK[tone])}>
-              {deadline.value}
-            </span>
-            {deadline.note ? (
-              <span className="text-muted-foreground max-w-52 text-xs sm:ms-auto">
-                {deadline.note}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
       </div>
       <TradeSteps
         trade={trade}

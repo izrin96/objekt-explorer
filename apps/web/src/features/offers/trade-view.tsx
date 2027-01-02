@@ -21,6 +21,7 @@ import { ObjektDrawer } from "@/features/objekt/drawer";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useMinuteClock } from "@/hooks/use-minute-clock";
 import { untilLabel } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 import { useUserSocketLive } from "@/stores/user-socket";
 
@@ -29,7 +30,7 @@ import { type ExchangeFilter, needsYouCount, openingSide } from "./exchange";
 import { offerNo, tradeNo } from "./format";
 import { Mono } from "./mono";
 import { type Leg, nextStep } from "./next-step";
-import { NextStepBanner } from "./next-step-banner";
+import { CARD_COLUMN, NextStepBanner } from "./next-step-banner";
 import type { Collections } from "./pick";
 import { tradeOptions } from "./queries";
 import { SelectedPanel, SelectedSheet } from "./selected-objekt";
@@ -214,6 +215,7 @@ function TradeDetail({ trade, collections }: { trade: Trade; collections: Collec
             needsYou={needsYouCount(trade)}
             onCancel={() => setCancelOpen(true)}
             onReport={safety.openReport}
+            onAskCancel={() => setAskOpen(true)}
             onShowNeeds={showNeeds}
           />
           <TradeExchange
@@ -303,18 +305,25 @@ export function TradeViewSkeleton({ id }: { id: number }) {
       <div className={GRID}>
         <div className="flex min-w-0 flex-col gap-4">
           <div className="bg-card overflow-hidden rounded-xl border">
-            <div className="flex gap-4 p-4 sm:p-5">
-              <Skeleton className="size-11 shrink-0 rounded-lg" />
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <Skeleton className="h-5 w-40 rounded-md" />
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_auto_1fr] gap-x-4 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-rows-[auto_1fr] sm:p-5">
+              <Skeleton className="col-start-1 row-span-3 row-start-1 size-11 rounded-lg max-[20.375rem]:row-span-1 max-[20.375rem]:mb-4 sm:row-span-2" />
+              <div className={CARD_COLUMN}>
+                <Skeleton className="h-5.5 w-40 max-w-full rounded-md sm:h-4.5" />
+              </div>
+              <div
+                className={cn(
+                  CARD_COLUMN,
+                  "mt-1.5 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:flex sm:w-36 sm:flex-col sm:items-end sm:gap-1.5",
+                )}
+              >
+                <Skeleton className="h-5 w-44 max-w-full sm:h-4 sm:w-12" />
+                <Skeleton className="h-7 w-24 max-sm:hidden" />
+                <Skeleton className="h-4 w-14 max-sm:hidden" />
+              </div>
+              <div className={cn(CARD_COLUMN, "mt-1.5 flex flex-col gap-2")}>
                 <Skeleton className="h-7 w-4/5" />
                 <Skeleton className="h-4 w-3/5" />
                 <Skeleton className="mt-2 h-8 w-36 sm:h-7" />
-              </div>
-              <div className="flex w-36 shrink-0 flex-col items-end gap-1.5 max-sm:hidden">
-                <Skeleton className="h-4 w-12" />
-                <Skeleton className="h-7 w-24" />
-                <Skeleton className="h-4 w-14" />
               </div>
             </div>
             <div className="grid grid-cols-4 gap-1.5 border-t px-4 pt-3.5 pb-4 sm:gap-3 sm:px-5">

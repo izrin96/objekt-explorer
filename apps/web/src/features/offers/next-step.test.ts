@@ -412,6 +412,14 @@ describe("sideStatus", () => {
     expect(sideStatus(part, "get")).toBe("waitingOnThem");
   });
 
+  test("after you send counts only what you can send", () => {
+    const stuck = trade({ legs: [leg({ stuck: true }), leg({ fromYou: false })] });
+    expect(sideStatus(stuck, "get")).toBe("waitingOnThem");
+    expect(sideStatus(stuck, "give")).toBe("youOwe");
+    const one = trade({ legs: [leg({ stuck: true }), leg(), leg({ fromYou: false })] });
+    expect(sideStatus(one, "get")).toBe("afterYouSend");
+  });
+
   test("you send first: after you send", () => {
     const t = trade({ firstSender: { userId: "u", you: true, sent: false } });
     expect(sideStatus(t, "get")).toBe("afterYouSend");

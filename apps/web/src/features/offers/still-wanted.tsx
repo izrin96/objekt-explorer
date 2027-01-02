@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
+import { type RefObject, useEffect, useId, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toastManager } from "@/components/ui/toast";
@@ -13,23 +13,38 @@ import {
   droppedText,
   lineKey,
   removeText,
+  stillWantedBoxes,
   type StillWantedLine,
-  stillWantedLines,
   stillWantedText,
+  wantedObjektName,
 } from "./still-wanted-lines";
 
 export function StillWanted({
   tradeId,
   legs,
   collections,
+  headingRef,
 }: {
   tradeId: number;
   legs: Leg[];
   collections: Collections;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const id = useId();
   const queryClient = useQueryClient();
-  const lines = stillWantedLines(legs);
+  const boxes = stillWantedBoxes(legs);
+  const lines = boxes.flatMap((box) => box.lines);
+  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  // where focus goes once the pressed line is gone: the button that went with it had it
+  const after = useRef<{ gone: string; next: string | undefined } | null>(null);
+  useEffect(() => {
+    const move = after.current;
+    if (!move || lines.some((line) => lineKey(line) === move.gone)) return;
+    after.current = null;
+    if (document.activeElement !== document.body) return;
+    const next = move.next === undefined ? undefined : buttons.current.get(move.next);
+    (next ?? headingRef.current)?.focus({ preventScroll: true });
+  });
   const drop = useMutation({
     mutationFn: ({ line, always }: { line: StillWantedLine; always: boolean }) => {
       const { slug } = line.list;
@@ -59,44 +74,76 @@ export function StillWanted({
     },
     onError: () => toastManager.add({ type: "error", title: m.offer_still_wanted_error() }),
   });
-  if (lines.length === 0) return null;
+  if (boxes.length === 0) return null;
 
   return (
     <ul className="flex flex-col gap-2">
-      {lines.map((line) => {
-        const { collectionSlug, list } = line;
-        const key = lineKey(line);
+      {boxes.map((box) => {
+        const press = (line: StillWantedLine, always: boolean) => {
+          const at = box.lines.indexOf(line);
+          // `always` empties the box
+          const next = always ? undefined : box.lines[at + 1];
+          after.current = { gone: lineKey(line), next: next && lineKey(next) };
+          drop.mutate({ line, always });
+        };
+        const descId = `${id}-${box.slug}`;
         return (
           <li
-            key={key}
+            key={box.slug}
             className="bg-secondary/50 flex flex-col gap-2 rounded-md border p-2.5 text-sm"
           >
             <p className="text-pretty wrap-anywhere">
-              {stillWantedText(itemName({ collectionSlug }, collections), list)}
+              {m.offer_still_wanted_box({ list: box.name })}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <ul className="flex flex-col gap-1.5">
+              {box.lines.map((line) => {
+                const key = lineKey(line);
+                const name = itemName({ collectionSlug: line.collectionSlug }, collections);
+                const objekt = wantedObjektName(name, line.list);
+                const many = (line.list.count ?? 1) > 1;
+                return (
+                  <li key={key} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 wrap-anywhere">
+                      {stillWantedText(name, line.list)}
+                    </span>
+                    <Button
+                      id={`${id}-${key}`}
+                      ref={(button: HTMLButtonElement | null) => {
+                        if (button) buttons.current.set(key, button);
+                        return () => void buttons.current.delete(key);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      aria-label={many ? undefined : m.offer_remove_item({ name: objekt })}
+                      aria-labelledby={many ? `${id}-${key} ${id}-${key}-name` : undefined}
+                      disabled={drop.isPending}
+                      onClick={() => press(line, false)}
+                    >
+                      {removeText(line.list)}
+                    </Button>
+                    {many ? (
+                      <span id={`${id}-${key}-name`} hidden>
+                        {objekt}
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex min-w-0 flex-col items-start gap-1">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
+                aria-describedby={descId}
                 disabled={drop.isPending}
-                onClick={() => drop.mutate({ line, always: false })}
+                // any of the box's lines: the call takes them all
+                onClick={() => press(box.lines[0]!, true)}
               >
-                {removeText(list)}
+                {m.offer_still_wanted_always()}
               </Button>
-              <div className="flex min-w-0 flex-col items-start gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-describedby={`${id}-${key}`}
-                  disabled={drop.isPending}
-                  onClick={() => drop.mutate({ line, always: true })}
-                >
-                  {m.offer_still_wanted_always()}
-                </Button>
-                <p id={`${id}-${key}`} className="text-muted-foreground px-2.5 text-xs text-pretty">
-                  {m.offer_still_wanted_always_desc()}
-                </p>
-              </div>
+              <p id={descId} className="text-muted-foreground px-2.5 text-xs text-pretty">
+                {m.offer_still_wanted_always_desc()}
+              </p>
             </div>
           </li>
         );

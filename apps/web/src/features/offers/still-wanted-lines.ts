@@ -26,16 +26,32 @@ export function stillWantedLines(legs: WantedLeg[]): StillWantedLine[] {
   return lines;
 }
 
-export function stillWantedText(objektName: string, { name, count = 1, version }: WantedOn) {
-  const objekt = version
+export type StillWantedBox = { slug: string; name: string; lines: StillWantedLine[] };
+
+export function stillWantedBoxes(legs: WantedLeg[]): StillWantedBox[] {
+  const boxes = new Map<string, StillWantedBox>();
+  for (const line of stillWantedLines(legs)) {
+    const { slug, name } = line.list;
+    const box = boxes.get(slug) ?? { slug, name, lines: [] };
+    box.lines.push(line);
+    boxes.set(slug, box);
+  }
+  return [...boxes.values()];
+}
+
+export function wantedObjektName(objektName: string, { version }: WantedOn) {
+  return version
     ? m.offer_picker_tile_name({
         name: objektName,
         line: version === "reprint" ? m.objekt_reprint() : m.objekt_original(),
       })
     : objektName;
-  return count > 1
-    ? m.offer_still_wanted_count({ objekt, list: name, count: formatCount(count) })
-    : m.offer_still_wanted({ objekt, list: name });
+}
+
+export function stillWantedText(objektName: string, list: WantedOn) {
+  const objekt = wantedObjektName(objektName, list);
+  const { count = 1 } = list;
+  return count > 1 ? m.offer_still_wanted_times({ objekt, count: formatCount(count) }) : objekt;
 }
 
 export function removeText({ count = 1 }: WantedOn) {
