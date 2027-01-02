@@ -1,0 +1,98 @@
+import type { OwnedByFilters } from "@repo/api/schemas/objekts";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+
+import { toastManager } from "@/components/ui/toast";
+import { NEW_POST } from "@/features/trade/composer/link";
+import { useOpenComposer } from "@/features/trade/composer/use-open-composer";
+import { currentUserOptions } from "@/features/user/queries";
+import { focusIfLost } from "@/lib/a11y";
+import { formatCount } from "@/lib/number";
+import { client, orpc } from "@/lib/orpc";
+import { isRefusalError, refusalText } from "@/lib/refusal";
+import { m } from "@/paraglide/messages";
+
+import { ownedCopiesOptions } from "../queries";
+import { type DraftInput, makeDraft, NoSparesLeftError } from "./draft-post";
+import { readCopiesAgain } from "./use-counted-legs";
+
+export type DraftPick = Pick<DraftInput, "tokenIds" | "wants" | "wantOnly">;
+
+/** Draft a post from one grid of the profile, and open the composer on it. */
+export function useDraftPost(address: string, artist: OwnedByFilters["artist"]) {
+  const queryClient = useQueryClient();
+  const openComposer = useOpenComposer();
+
+  const leftOutText = (leftOut: number) => m.grids_draft_left_out({ count: formatCount(leftOut) });
+  const readCopies = () =>
+    void readCopiesAgain(queryClient, address, artist).then(
+      (data) => {
+        queryClient.setQueryData(ownedCopiesOptions(address, { artist }).queryKey, data);
+      },
+      // the cached copies stay marked stale, so the next visit reads them
+      () => {},
+    );
+
+  const { mutate, isPending, error, variables } = useMutation({
+    mutationFn: ({ rowId: _, ...pick }: DraftPick & { rowId: string }) =>
+      makeDraft(
+        {
+          startSide: (input) => client.trade.startSide(input),
+          addToList: (input) => client.list.addToList(input),
+          deletePost: (input) => client.trade.deletePost(input),
+          readLists: () =>
+            queryClient.invalidateQueries(
+              { queryKey: currentUserOptions.queryKey },
+              { throwOnError: true },
+            ),
+        },
+        { ...pick, address, name: m.trade_draft_list_name() },
+      ),
+    onSuccess: ({ leftOut }) => {
+      if (leftOut === 0) return;
+      toastManager.add({ type: "info", title: leftOutText(leftOut) });
+      readCopies();
+    },
+    onError: (failure) => {
+      const noneLeft = failure instanceof NoSparesLeftError;
+      toastManager.add({
+        type: "error",
+        title: m.grids_draft_error(),
+        description: noneLeft
+          ? leftOutText(failure.leftOut)
+          : isRefusalError(failure)
+            ? refusalText(failure)
+            : undefined,
+      });
+      if (noneLeft) readCopies();
+    },
+    // not returned: opening the composer doesn't wait for these
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: currentUserOptions.queryKey });
+      void queryClient.invalidateQueries({ queryKey: orpc.trade.key() });
+    },
+  });
+
+  // an effect: the button is still disabled, so unfocusable, when the failure comes in
+  useEffect(() => {
+    if (!error || !variables) return;
+    const { rowId } = variables;
+    focusIfLost(
+      () =>
+        (error instanceof NoSparesLeftError
+          ? null
+          : document.getElementById(`${rowId}-open-draft`)) ?? document.getElementById(rowId),
+      { preventScroll: true },
+    );
+  }, [error, variables]);
+
+  return {
+    drafting: isPending,
+    draft: (rowId: string, pick: DraftPick) =>
+      mutate(
+        { rowId, ...pick },
+        // skipped once the tab is gone, so the composer never opens over another page
+        { onSuccess: ({ have, want }) => openComposer({ ...NEW_POST, kind: "swap", have, want }) },
+      ),
+  };
+}

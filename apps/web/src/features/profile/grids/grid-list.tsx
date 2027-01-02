@@ -1,4 +1,5 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
+import type { OwnedByFilters } from "@repo/api/schemas/objekts";
 import type { OwnedGridObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { type ReactNode, useId, useState } from "react";
 import { flushSync } from "react-dom";
@@ -11,10 +12,12 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 import { useOpenRowScroll } from "../progress/use-open-row-scroll";
+import { useProfile } from "../use-profile";
 import { gridName } from "./grid-name";
 import { OpenGrid } from "./open-grid";
 import { useOpenGrid } from "./search-schema";
 import type { listGrids } from "./shape-grids";
+import { useDraftPost } from "./use-draft-post";
 
 type Row = ReturnType<typeof listGrids<ValidObjekt>>["ready"][number];
 
@@ -23,16 +26,20 @@ export function GridList({
   notReady,
   unused,
   leaveRsOut,
+  artist,
   ownedBySlug,
   onOpen,
   empty,
 }: ReturnType<typeof listGrids<ValidObjekt>> & {
   leaveRsOut: boolean;
+  artist: OwnedByFilters["artist"];
   ownedBySlug: ReadonlyMap<string, OwnedGridObjekt[]>;
   onOpen: (objekt: ValidObjekt) => void;
   empty: ReactNode;
 }) {
   const id = useId();
+  const { address } = useProfile();
+  const { drafting, draft } = useDraftPost(address, artist);
   const [open, setOpen] = useOpenGrid();
   const [showUnused, setShowUnused] = useState(() => unused.some((row) => row.grid.key === open));
 
@@ -85,6 +92,8 @@ export function GridList({
                     leaveRsOut={leaveRsOut}
                     ownedBySlug={ownedBySlug}
                     onOpen={onOpen}
+                    drafting={drafting}
+                    onDraft={(pick) => draft(rowId(key), pick)}
                   />
                 )}
               </li>

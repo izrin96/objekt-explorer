@@ -155,6 +155,7 @@ function OwnerGrids() {
           <GridList
             {...list}
             leaveRsOut={leaveRsOut}
+            artist={artist}
             ownedBySlug={ownedBySlug}
             onOpen={setActive}
             empty={
