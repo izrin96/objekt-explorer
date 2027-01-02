@@ -29,6 +29,13 @@ describe("mapObjektWithTag", () => {
     expect(tags).toEqual(expect.arrayContaining(["sy", "ham", "jw"]));
   });
 
+  test("a unit objekt is found by each number, whichever x Cosmo wrote", () => {
+    for (const member of ["id1 X id2", "id1 x id2"]) {
+      const { tags } = mapObjektWithTag(objekt({ member, members: [member, "DoHun", "HeeJu"] }));
+      expect(tags).toEqual(expect.arrayContaining(["id1", "id2", "id1xid2"]));
+    }
+  });
+
   test("an idntt season is found by its short and its full name", () => {
     const { tags } = mapObjektWithTag(objekt({ artist: "idntt", season: "Cool27" }));
     expect(tags).toEqual(expect.arrayContaining(["co27", "cool27"]));
