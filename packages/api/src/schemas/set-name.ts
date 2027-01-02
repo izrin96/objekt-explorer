@@ -7,7 +7,7 @@ export type SetNameParts = {
 
 const SLUG = /^([^-]+)-(.+)-(\d+)([^-]*)$/;
 const SEASON = /^(\D+)(\d+)$/;
-const YEAR_ORDER = ["spring", "summer", "autumn", "winter"];
+const YEAR_ORDER = ["winter", "spring", "summer", "autumn"];
 const NAMED_RUNS = 2;
 
 function parseSlug(slug: string) {
