@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { ValidObjekt } from "@repo/lib/types/objekt";
 import { fromPartial } from "@total-typescript/shoehorn";
 
-import { mapObjektWithTag } from "./objekt-utils";
+import { getCollectionShortNo, mapObjektWithTag } from "./objekt-utils";
 
 function objekt(extra: Partial<ValidObjekt>): ValidObjekt {
   return fromPartial({
@@ -28,4 +28,14 @@ describe("mapObjektWithTag", () => {
     const { tags } = mapObjektWithTag(objekt({ member: "a X b", members: ["SeoYeon", "JiWoo"] }));
     expect(tags).toEqual(expect.arrayContaining(["sy", "ham", "jw"]));
   });
+
+  test("an idntt season is found by its short and its full name", () => {
+    const { tags } = mapObjektWithTag(objekt({ artist: "idntt", season: "Cool27" }));
+    expect(tags).toEqual(expect.arrayContaining(["co27", "cool27"]));
+  });
+});
+
+test("an idntt season is shortened, and one without a short name is written in full", () => {
+  expect(getCollectionShortNo(objekt({ artist: "idntt", season: "Cool27" }))).toBe("Co27 201Z");
+  expect(getCollectionShortNo(objekt({ artist: "idntt", season: "Warm27" }))).toBe("Warm27 201Z");
 });
