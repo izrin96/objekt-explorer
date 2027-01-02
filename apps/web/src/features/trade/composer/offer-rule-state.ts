@@ -1,5 +1,6 @@
 export type Wants = "unread" | "empty" | "held";
 export type OfferRuleRemove = "shown" | "disabled" | "none";
+export type OfferRuleLine = "needs_wants" | "turn_off_swaps" | "off_want" | "not_only_money";
 
 export function wantsOf(
   slug: string | null,
@@ -16,11 +17,13 @@ export function holdsNothing(sides: readonly Wants[]) {
 }
 
 export function offerRuleStateOf({
+  kind,
   takesSwaps,
   wants,
   stored,
   changed,
 }: {
+  kind: "swap" | "sell" | "buy" | null;
   takesSwaps: boolean;
   wants: Wants;
   stored: boolean;
@@ -30,6 +33,9 @@ export function offerRuleStateOf({
   remove: OfferRuleRemove;
   standing: boolean | null;
   holdsPost: boolean;
+  /** what the item says under it, as held or as money only once removed */
+  holds: boolean;
+  line: OfferRuleLine | null;
 } {
   const pendingRemoval = takesSwaps && changed === false;
   const standing = pendingRemoval && wants === "empty" ? null : changed;
@@ -40,5 +46,19 @@ export function offerRuleStateOf({
       : takesSwaps && wants === "unread"
         ? "disabled"
         : "shown";
-  return { open, remove, standing, holdsPost: pendingRemoval && wants === "unread" };
+  // a Buy post's owner pays, and an unread Wants is taken as held so no line changes once read
+  const holds = kind === "buy" || wants !== "empty";
+  const line: OfferRuleLine | null =
+    remove === "disabled"
+      ? null
+      : remove === "shown"
+        ? holds
+          ? "off_want"
+          : "not_only_money"
+        : !open
+          ? null
+          : kind === "sell"
+            ? "turn_off_swaps"
+            : "needs_wants";
+  return { open, remove, standing, holdsPost: pendingRemoval && wants === "unread", holds, line };
 }

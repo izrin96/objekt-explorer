@@ -5,18 +5,27 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-import type { OfferRuleRemove } from "./offer-rule-state";
+import type { OfferRuleLine, OfferRuleRemove } from "./offer-rule-state";
+
+const LINES = {
+  needs_wants: m.trade_composer_offer_rule_needs_wants,
+  turn_off_swaps: m.trade_composer_offer_rule_turn_off_swaps,
+  off_want: m.trade_composer_offer_rule_also_off_want,
+  not_only_money: m.trade_composer_offer_rule_also_money,
+} satisfies Record<OfferRuleLine, () => string>;
 
 export function OfferRuleItem({
   open,
   remove,
   onChange,
   holds,
+  line,
 }: {
   open: boolean;
   remove: OfferRuleRemove;
   onChange: (open: boolean) => void;
   holds: boolean;
+  line: OfferRuleLine | null;
 }) {
   const lineId = useId();
   const itemRef = useRef<HTMLDivElement>(null);
@@ -29,14 +38,7 @@ export function OfferRuleItem({
     else itemRef.current?.focus();
   };
 
-  const line =
-    remove === "none"
-      ? m.trade_composer_offer_rule_needs_wants()
-      : remove === "disabled"
-        ? null
-        : holds
-          ? m.trade_composer_offer_rule_also_off_want()
-          : m.trade_composer_offer_rule_also_money();
+  const text = line === null ? null : LINES[line]();
 
   return open ? (
     <div
@@ -44,7 +46,7 @@ export function OfferRuleItem({
       role="group"
       tabIndex={-1}
       aria-label={m.trade_offer_rule_open()}
-      aria-describedby={line ? lineId : undefined}
+      aria-describedby={text ? lineId : undefined}
       className="focus-visible:ring-ring flex min-w-0 flex-col items-start gap-1.5 rounded-md outline-none focus-visible:ring-2"
     >
       <div className="flex max-w-full min-w-0 items-center gap-1">
@@ -59,7 +61,7 @@ export function OfferRuleItem({
             size="icon-xs"
             className="shrink-0"
             disabled={remove === "disabled"}
-            aria-describedby={line ? lineId : undefined}
+            aria-describedby={text ? lineId : undefined}
             aria-label={m.trade_composer_offer_rule_remove()}
             title={m.trade_composer_offer_rule_remove()}
             onClick={() => set(false)}
@@ -68,9 +70,9 @@ export function OfferRuleItem({
           </Button>
         )}
       </div>
-      {line ? (
+      {text ? (
         <p id={lineId} className="text-muted-foreground text-xs text-pretty">
-          {line}
+          {text}
         </p>
       ) : null}
     </div>

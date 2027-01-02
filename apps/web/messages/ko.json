@@ -3078,6 +3078,7 @@
   "trade_composer_offer_rule_want_only": "이 게시물은 희망에 있는 것만 받습니다.",
   "trade_composer_offer_rule_top_up_only": "이 게시물은 제안에서 오브젝트는 받지 않고 돈만 받습니다.",
   "trade_composer_offer_rule_needs_wants": "특정 오브젝트만 받으려면 먼저 희망에 추가하세요. 돈만 받으려면 판매 게시물을 만드세요.",
+  "trade_composer_offer_rule_turn_off_swaps": "특정 오브젝트만 받으려면 먼저 희망에 추가하세요. 돈만 받으려면 “교환도 받기”를 끄세요.",
   "trade_composer_offer_rule_also_off_want": "희망에 없는 오브젝트도 제안할 수 있습니다.",
   "trade_composer_offer_rule_also_money": "돈뿐 아니라 오브젝트도 제안할 수 있습니다.",
   "trade_composer_count_copy_one": "오브젝트 1개",

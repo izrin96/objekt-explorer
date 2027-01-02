@@ -59,7 +59,7 @@ import { CopyIntoDialog } from "./copy-into-dialog";
 import type { FollowChoice } from "./follow-choices";
 import { FollowListDialog } from "./follow-list-dialog";
 import { OfferRuleItem } from "./offer-rule-item";
-import { type OfferRuleRemove, type Wants, wantsOf } from "./offer-rule-state";
+import { type OfferRuleLine, type OfferRuleRemove, type Wants, wantsOf } from "./offer-rule-state";
 import { EntryThumb, SideAddToList } from "./preview-entries";
 import { PreviewRules, type Rule, RuleObjektsSheet } from "./preview-rules";
 import { type PreviewSide, previewSides } from "./preview-sides";
@@ -109,6 +109,7 @@ export type OfferRuleState = {
   open: boolean;
   remove: OfferRuleRemove;
   holds: boolean;
+  line: OfferRuleLine | null;
   onChange: (open: boolean) => void;
 };
 

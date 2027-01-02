@@ -164,6 +164,7 @@ export function ComposerPage({
       : [side.role === "want" ? wants : wantsOf(side.slug, offeredEntries.data?.length, 0)],
   );
   const offerRule = offerRuleStateOf({
+    kind,
     takesSwaps: kind !== null && keepsPair(kind, choice.alsoSwap),
     wants,
     stored: storedOpen,
@@ -423,7 +424,8 @@ export function ComposerPage({
             offerRule={{
               open: offerRule.open,
               remove: offerRule.remove,
-              holds: wants === "held",
+              holds: offerRule.holds,
+              line: offerRule.line,
               onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
             }}
             ratio={{

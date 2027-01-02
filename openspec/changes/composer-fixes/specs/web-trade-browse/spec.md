@@ -297,7 +297,7 @@ Under a have or sale side, the preview SHALL count each objekt Trade leaves out 
 - **THEN** one line reads "None will show on Trade: 5 no longer yours.", with Remove
 
 ### Requirement: Open to other offers in the composer
-The composer's preview SHALL show the item on the post's Want, with Remove except as Open to other offers stays while a swap post wants nothing says; once it is removed, a line saying the post takes only what's on Want (with no want list, or Wants empty: no objekts in offers, only a top-up) and a button Add "Open to other offers". A post kind with no Wants side, Sell without "Also open to swaps", SHALL show a Want holding only the item. While the item shows with Remove, a line SHALL say what it does: that people can also offer objekts that aren't on Want, or, where the post has no Wants side or Wants is empty, that people can offer objekts, not only money. It is not a switch, and the settings column SHALL hold nothing about it.
+The composer's preview SHALL show the item on the post's Want, with Remove except as Open to other offers stays while a swap post wants nothing says; once it is removed, a line saying the post takes only what's on Want (with no want list, or Wants empty: no objekts in offers, only a top-up) and a button Add "Open to other offers". A post kind with no Wants side, Sell without "Also open to swaps", SHALL show a Want holding only the item. While the item shows with Remove, a line SHALL say what it does: that people can also offer objekts that aren't on Want, or, where the post has no Wants side or Wants is empty, that people can offer objekts, not only money. On a Buy post the poster pays, so with Wants empty or not the line SHALL say that people can also offer objekts that aren't on Want, and the removed item's line that the post takes only what's on Want; while Wants is still loading it SHALL be read as holding something. It is not a switch, and the settings column SHALL hold nothing about it.
 
 #### Scenario: New post
 - **WHEN** the viewer opens New post and picks Swap
@@ -326,6 +326,10 @@ The composer's preview SHALL show the item on the post's Want, with Remove excep
 #### Scenario: What it does on a Sell post
 - **WHEN** the viewer picks Sell without "Also open to swaps"
 - **THEN** the line under the item says people can offer objekts, not only money
+
+#### Scenario: A Buy post
+- **WHEN** the viewer picks Buy and Wants is still empty
+- **THEN** the line under the item says people can also offer objekts that aren't on Want, and after Remove the preview says the post will take only what's on Want
 
 ### Requirement: Open to other offers stays while a swap post wants nothing
 While the post takes swaps (a Swap post, or Sell with "Also open to swaps") and Wants holds no objekt and no rule, an open post's item SHALL show with no Remove, and a line SHALL say to add objekts to Wants to take only those, or, to take only money, to make a Sell post, which on a Sell post reads to turn off "Also open to swaps". A removal not yet saved SHALL not apply while the post is in that state, so the item shows again; it SHALL apply again if Wants is filled in the same visit. While Wants is still loading, Remove SHALL be disabled, and a post with a removal not yet saved SHALL not be sent. A post stored closed SHALL stay closed in that state, with its line and Add, until its owner adds the item back.
