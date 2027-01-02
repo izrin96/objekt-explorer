@@ -825,7 +825,7 @@ Every Make offer and Counter SHALL open the offer page, `/trade/@<handle>/offer`
 - **THEN** rin.trades's offer page opens addressed to "doubles", asking for SeoYeon 204Z (see Ask for one objekt of a post)
 
 ### Requirement: Offer page address
-The page's URL SHALL say how the offer starts: the list or the conversation it is addressed to, which matches to add (the row's under its Compare with list and Mutual only, or one post's), a near match to add, the countered offer, a Market listing's objekt and sale list, or one collection of a Trade post's have or sale list, and where to return. It SHALL never carry the sender's picks; a Market link names only the one listed objekt it starts from, and a Trade post's objekt link only that collection and list, never a copy. Reopening the URL SHALL start the offer again from the same point.
+The page's URL SHALL say how the offer starts: the list or the conversation it is addressed to, which matches to add (the row's under its Compare with list and Mutual only, or one post's), a near match to add, the countered offer, a Market listing's objekt and sale list, or one collection of a Trade post's have or sale list, and where to return. It SHALL never carry the sender's picks; a Market link names only the one listed objekt it starts from, and a Trade post's objekt link only that collection and list, and RS when its tile shows it, never a copy. Reopening the URL SHALL start the offer again from the same point.
 
 #### Scenario: Reload
 - **WHEN** the sender reloads the page after adding one objekt of their own to the added matches
