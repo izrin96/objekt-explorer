@@ -15,13 +15,13 @@ import { LIST_QUERY_KEY } from "@/features/list/queries";
 import { currentUserOptions } from "@/features/user/queries";
 import { addActionToast } from "@/lib/action-toast";
 import { copyWithToast } from "@/lib/clipboard";
-import { formatCount } from "@/lib/number";
 import { orpc } from "@/lib/orpc";
 import { isRefusalError, refusalText } from "@/lib/refusal";
 import { siteOrigin } from "@/lib/site-origin";
 import { m } from "@/paraglide/messages";
 
 import { postInput } from "./composer-choice";
+import { copyDoneText } from "./composer/copy-text";
 import { usePlanLists } from "./post-plan";
 
 export function useCopyTradeLink() {
@@ -262,19 +262,8 @@ export function useCopyInto() {
 
   return useMutation(
     orpc.list.copyInto.mutationOptions({
-      onSuccess: async ({ carried, leftOut, skipped, unit }, { slug }) => {
-        const counts = {
-          carried: formatCount(carried),
-          leftOut: formatCount(leftOut),
-          skipped: formatCount(skipped),
-        };
-        toastManager.add({
-          type: "success",
-          title:
-            unit === "copies"
-              ? m.trade_composer_copy_into_success_copies(counts)
-              : m.trade_composer_copy_into_success_collections(counts),
-        });
+      onSuccess: async (result, { slug }) => {
+        toastManager.add({ type: "success", title: copyDoneText(result) });
         await Promise.all([
           queryClient.invalidateQueries({
             queryKey: orpc.list.listEntries.key({ input: { slug } }),

@@ -22,11 +22,11 @@ import {
 import { CopiedSets } from "@/features/list/copied-sets";
 import { ListLabel } from "@/features/list/list-label";
 import { useShelfLists } from "@/features/user/hooks";
-import { formatCount } from "@/lib/number";
 import { orpc } from "@/lib/orpc";
 import { m } from "@/paraglide/messages";
 
 import { useCopyInto } from "../actions";
+import { copyPreviewText } from "./copy-text";
 
 export function CopyIntoDialog({
   slug,
@@ -97,15 +97,7 @@ export function CopyIntoDialog({
           >
             {preview ? (
               <>
-                <p>
-                  {(preview.unit === "copies"
-                    ? m.trade_composer_copy_into_counts_copies
-                    : m.trade_composer_copy_into_counts_collections)({
-                    carried: formatCount(preview.carried),
-                    leftOut: formatCount(preview.leftOut),
-                    skipped: formatCount(preview.skipped),
-                  })}
-                </p>
+                <p>{copyPreviewText(preview)}</p>
                 <CopiedSets sets={preview.sets} loosened={preview.loosened} />
               </>
             ) : null}

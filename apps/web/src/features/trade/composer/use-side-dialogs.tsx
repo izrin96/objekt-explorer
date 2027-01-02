@@ -44,7 +44,7 @@ function focusTarget(target: FocusTarget | null, fallback: HTMLElement | null) {
     const usable = !removed && from?.isConnected === true && !from.matches(":disabled");
     return usable ? from : fallback;
   }
-  if (!target.grid) return fallback;
+  if (!target.grid?.isConnected) return fallback;
   const thumbs = [...target.grid.querySelectorAll<HTMLElement>(THUMBS)];
   const byId = (id: string | null) =>
     id === null ? undefined : thumbs.find((el) => el.dataset.entryThumb === id);

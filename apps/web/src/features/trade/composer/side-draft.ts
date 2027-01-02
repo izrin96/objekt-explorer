@@ -2,14 +2,14 @@ import type { Slot } from "../post-kind-text";
 
 export type SideDraft = {
   profileAddress: string | null;
-  currency: string;
+  currency: string | null;
   hideSerial: boolean;
   removeOnReceive: boolean;
 };
 
 export const EMPTY_SIDE: SideDraft = {
   profileAddress: null,
-  currency: "",
+  currency: null,
   hideSerial: false,
   removeOnReceive: true,
 };
@@ -24,6 +24,16 @@ export function sideProfile(draft: SideDraft, profiles: readonly { address: stri
   return draft.profileAddress ?? profiles[0]?.address ?? null;
 }
 
+/** `lists` must come newest first. */
+export function withCurrency(
+  draft: SideDraft,
+  lists: readonly { listType: string; currency: string | null }[],
+  preferred: string,
+): SideDraft {
+  const newest = lists.find((list) => list.listType === "sale" && list.currency)?.currency;
+  return { ...draft, currency: draft.currency ?? newest ?? preferred };
+}
+
 export type StartBlock = "needs_profile" | "needs_currency";
 
 export function startBlock(
@@ -33,7 +43,7 @@ export function startBlock(
 ): StartBlock | null {
   if (role === "want") return null;
   if (sideProfile(draft, profiles) === null) return "needs_profile";
-  if (role === "sale" && !CURRENCY_RE.test(draft.currency)) return "needs_currency";
+  if (role === "sale" && !CURRENCY_RE.test(draft.currency ?? "")) return "needs_currency";
   return null;
 }
 
@@ -49,7 +59,7 @@ export function startSideInput(
     role,
     name,
     profileAddress: role === "want" ? null : sideProfile(draft, profiles),
-    currency: role === "sale" ? draft.currency.toUpperCase() : null,
+    currency: role === "sale" ? (draft.currency?.toUpperCase() ?? null) : null,
     hideSerial: role !== "want" && draft.hideSerial,
     removeOnReceive: role === "want" && draft.removeOnReceive,
     openTo:

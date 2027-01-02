@@ -9,13 +9,16 @@ import { RemoveFromListDialog } from "./remove-from-list-dialog";
 
 // The dialog stays mounted when `objekts` empties: its success handler runs after the refetch,
 // and unmounting it then would drop focus to <body>.
-export function RemoveUntransferable({
+export function RemoveLeftOut({
   objekts,
   slug,
   finalFocus,
   className,
   icon,
   text,
+  removeLabel,
+  title,
+  description,
 }: {
   objekts: ListObjekt[];
   slug: string;
@@ -23,6 +26,9 @@ export function RemoveUntransferable({
   className?: string;
   icon?: ReactNode;
   text?: string;
+  removeLabel?: string;
+  title?: string;
+  description?: string;
 }) {
   const [open, setOpen] = useState(false);
   // Safari doesn't focus a clicked button, so the dialog's default return would miss it.
@@ -43,9 +49,10 @@ export function RemoveUntransferable({
           <Button
             ref={button}
             aria-label={
-              one
+              removeLabel ??
+              (one
                 ? m.list_untransferable_remove_one()
-                : m.list_untransferable_remove_some({ count })
+                : m.list_untransferable_remove_some({ count }))
             }
             variant="outline"
             size="xs"
@@ -62,8 +69,8 @@ export function RemoveUntransferable({
         slug={slug}
         finalFocus={() => button.current ?? finalFocus()}
         keepSelection
-        title={m.list_untransferable_remove_title()}
-        description={m.list_untransferable_remove_description()}
+        title={title ?? m.list_untransferable_remove_title()}
+        description={description ?? m.list_untransferable_remove_description()}
       />
     </>
   );
