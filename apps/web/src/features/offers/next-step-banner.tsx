@@ -323,7 +323,7 @@ export function NextStepBanner({
           <div
             className={cn(
               CARD_COLUMN,
-              "mt-1.5 flex flex-wrap items-baseline gap-x-1 text-sm sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:min-w-36 sm:flex-col sm:items-stretch sm:gap-0.5 sm:text-end",
+              "mt-1.5 flex flex-wrap items-baseline gap-x-1 text-sm sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:min-w-36 sm:flex-col sm:flex-nowrap sm:items-stretch sm:gap-0.5 sm:self-start sm:text-end",
             )}
           >
             <span className="text-muted-foreground sm:text-xs">{deadline.label}</span>

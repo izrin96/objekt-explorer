@@ -10,15 +10,15 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 2. My trades
 
-- [ ] 2.1 Chips from the row's deal, in the Inbox's words and tones, without "n of m"; today's words where a row has no deal. Verify: unit tests for each state; at 320 px in en, ko and ja the name and the whole chip are readable.
-- [ ] 2.2 All, Trades and Offers over History, in the address, with an empty line and Show all. Verify in the browser: picking one leaves the groups on screen and in place, back from a trade keeps it, an unknown value reads as All, keyboard and focus work.
-- [ ] 2.3 The placeholder rows stand under Needs you. Verify in the browser with a slow answer: the first rows don't move when they arrive.
+- [x] 2.1 Chips from the row's deal, in the Inbox's words and tones, without "n of m"; today's words where a row has no deal. Verify: unit tests for each state; at 320 px in en, ko and ja the name and the whole chip are readable. Verified: unit tests for every state and the hours left; en, ko and ja at 320 and 390 px, no name or chip cut; dark and light.
+- [x] 2.2 All, Trades and Offers over History, in the address, with an empty line and Show all. Verify in the browser: picking one leaves the groups on screen and in place, back from a trade keeps it, an unknown value reads as All, keyboard and focus work. Verified: groups and scroll stay while a slowed answer is on its way, the old rows dimmed and busy; back from a trade and a reload keep Trades; `zzz` reads as All; arrows and Enter; empty line, Show all and focus (empty answer faked in the browser); a failed read leaves the page and offers Retry.
+- [x] 2.3 The placeholder rows stand under Needs you. Verify in the browser with a slow answer: the first rows don't move when they arrive. Verified: at 390 and 1280 px the first row stands at the same height before and after a slowed answer.
 
 ## 3. Trade page
 
-- [ ] 3.1 The deadline in one line under the status chip below `sm`, unchanged from `sm` up; the page's placeholder has the same shape. Verify in the browser for a running, a held, a different-copy, a rateable and an ended trade.
-- [ ] 3.2 One box per want list, each Remove naming its objekt to assistive technology, the switch once, focus kept after a line goes. Verify: unit tests for the grouping (one list with three objekts, one objekt on two lists, two versions of one objekt); in the browser, both buttons work and focus lands where the spec says.
-- [ ] 3.3 Ask to cancel on the stuck card by the menu's own rule, and You get without "After you send" when everything owed is stuck. Verify: unit tests for `sideStatus` and the rule; in the browser on a seeded stuck trade, the dialog opens from the card and focus returns to the button.
+- [x] 3.1 The deadline in one line under the status chip below `sm`, unchanged from `sm` up; the page's placeholder has the same shape. Verify in the browser for a running, a held, a different-copy, a rateable and an ended trade. Verified: running, held, different-copy, rateable, ended and stuck trades at 320, 390 and 1280 px; ko and ja; the placeholder at all three widths.
+- [x] 3.2 One box per want list, each Remove naming its objekt to assistive technology, the switch once, focus kept after a line goes. Verify: unit tests for the grouping (one list with three objekts, one objekt on two lists, two versions of one objekt); in the browser, both buttons work and focus lands where the spec says. Verified: unit tests for the three groupings; Remove and Remove what I get in trades by keyboard, focus on the next Remove and then The exchange; names read from the accessibility tree.
+- [x] 3.3 Ask to cancel on the stuck card by the menu's own rule, and You get without "After you send" when everything owed is stuck. Verify: unit tests for `sideStatus` and the rule; in the browser on a seeded stuck trade, the dialog opens from the card and focus returns to the button. Verified: unit tests; on T-6717 the card's button opens the dialog by keyboard and Escape returns focus to it; asking opens the request.
 
 ## 4. Finish
 

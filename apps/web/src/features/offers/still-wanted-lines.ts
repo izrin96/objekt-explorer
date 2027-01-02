@@ -36,7 +36,8 @@ export function stillWantedBoxes(legs: WantedLeg[]): StillWantedBox[] {
     box.lines.push(line);
     boxes.set(slug, box);
   }
-  return [...boxes.values()];
+  // the legs' order would move a box once its first line goes
+  return [...boxes.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function wantedObjektName(objektName: string, { version }: WantedOn) {

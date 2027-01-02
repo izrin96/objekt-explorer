@@ -50,8 +50,8 @@ describe("stillWantedBoxes", () => {
 
   test("one objekt on two lists is in both boxes", () => {
     expect(shape([{ collectionSlug: "a", wantedOn: [KEEPERS, HUNT] }])).toEqual([
-      ["keepers", ["a"]],
       ["binary hunt", ["a"]],
+      ["keepers", ["a"]],
     ]);
   });
 
