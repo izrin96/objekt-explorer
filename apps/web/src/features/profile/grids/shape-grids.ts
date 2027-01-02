@@ -10,7 +10,7 @@ type CatalogueObjekt = Pick<
 
 export type GridCopy = Pick<
   OwnedObjekt,
-  "slug" | "tokenId" | "transferable" | "reprint" | "mintedAt"
+  "slug" | "tokenId" | "serial" | "transferable" | "reprint" | "mintedAt"
 >;
 
 export type GridLegs = {
@@ -58,6 +58,12 @@ export function mergeLegs(before: GridLegs, after: GridLegs): GridLegs {
   };
 }
 
+/** One collection's usable, unlocked copies of a number, and its "any copy" promises. */
+type Pool = {
+  copies: { tokenId: string; serial: number; version: ObjektVersion | null }[];
+  promised: number;
+};
+
 export type GridNumber<C> = {
   number: number;
   online?: C;
@@ -71,6 +77,7 @@ export type GridNumber<C> = {
   inTrade: number;
   coming: number;
   comingOriginals: number;
+  pools: Pool[];
 };
 
 export type Grid<C> = {
@@ -94,6 +101,7 @@ function emptyNumber<C>(number: number): GridNumber<C> {
     inTrade: 0,
     coming: 0,
     comingOriginals: 0,
+    pools: [],
   };
 }
 
@@ -107,6 +115,7 @@ type Tally<C> = {
   originalsLocked: number;
   reprints: number;
   named: number;
+  free: Pool["copies"];
 };
 
 export function buildGrids<C extends CatalogueObjekt>(
@@ -155,6 +164,7 @@ export function buildGrids<C extends CatalogueObjekt>(
         originalsLocked: 0,
         reprints: 0,
         named: 0,
+        free: [],
       });
       continue;
     }
@@ -182,15 +192,17 @@ export function buildGrids<C extends CatalogueObjekt>(
     }
     if (!copy.transferable) continue;
     const reprint = copy.reprint ?? false;
-    const original =
-      !tally.reprintable ||
-      copyVersion({ reprint, mintedAt: copy.mintedAt }, undecidedSince) === "original";
+    const version = tally.reprintable
+      ? copyVersion({ reprint, mintedAt: copy.mintedAt }, undecidedSince)
+      : "original";
+    const original = version === "original";
     const locked = locks.has(copy.tokenId);
     tally.usable += 1;
     if (reprint) tally.reprints += 1;
     if (original) tally.originals += 1;
     if (locked) tally.locked += 1;
     if (locked && original) tally.originalsLocked += 1;
+    if (!locked) tally.free.push({ tokenId: copy.tokenId, serial: copy.serial, version });
   }
 
   const anyCopy = countBySlug(legs.giving.anyCopy);
@@ -209,6 +221,7 @@ export function buildGrids<C extends CatalogueObjekt>(
     number.reprints += Math.min(tally.reprints, usable);
     number.inTrade += tally.named + taken;
     if (tally.objekt.onOffline === "offline") number.physicalCount += usable;
+    if (tally.free.length > 0) number.pools.push({ copies: tally.free, promised: promise });
   }
 
   for (const { slug, version } of legs.coming) {
@@ -258,6 +271,34 @@ export function planGrid<C>(grid: Grid<C>, leaveRsOut: boolean, wanted?: number)
   const needsRs =
     !leaveRsOut && ready > Math.min(...grid.numbers.map((n) => n.usable - n.reprints));
   return { ready, originalsReady: readyOf(grid, true), needsRs, plan, maxPlan, numbers };
+}
+
+// a copy too new to have a mark goes last: nobody can yet tell the partner what it is
+const spareRank = (version: ObjektVersion | null) =>
+  version === "reprint" ? 0 : version === "original" ? 1 : 2;
+
+/** The token ids of a planned number's spare copies: RS first, then the highest serial. */
+export function pickSpares(
+  number: ReturnType<typeof planGrid>["numbers"][number],
+  leaveRsOut: boolean,
+) {
+  const candidates = number.pools.flatMap((pool) => {
+    const copies = leaveRsOut
+      ? pool.copies.filter((copy) => copy.version === "original")
+      : pool.copies;
+    // a promise of any copy can only be met by its own collection
+    const room = { left: copies.length - pool.promised };
+    return copies.map((copy) => Object.assign({ room }, copy));
+  });
+  candidates.sort((a, b) => spareRank(a.version) - spareRank(b.version) || b.serial - a.serial);
+  const picked: string[] = [];
+  for (const { tokenId, room } of candidates) {
+    if (picked.length === number.spare) break;
+    if (room.left <= 0) continue;
+    room.left -= 1;
+    picked.push(tokenId);
+  }
+  return picked;
 }
 
 type GridRow<C> = {
