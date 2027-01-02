@@ -1209,6 +1209,7 @@
   "trade_my_posts_listed": "{count} listed",
   "trade_my_posts_idle": "{count} idle",
   "trade_my_posts_empty": "{count} with nothing left",
+  "trade_my_posts_off": "{count} not on Trade",
   "trade_my_posts_show": "Show",
   "trade_my_posts_hide": "Hide",
   "trade_post_listed": "Listed",

@@ -22,7 +22,8 @@
 
 - [x] 4.1 A tested function in `my-posts-summary.ts` decides whether Your posts starts shown. Tests: posts on Trade with and without one not on Trade, idle and empty as today, a trade block, nothing on Trade with and without some off it. Checks pass.
   Done: `startsShown(posts, offTrade)`, with those cases in `my-posts-summary.test.ts`; Your posts starts by it.
-- [ ] 4.2 Not on Trade moves inside the fold, with its count on the row and on the "no posts" card, in en, ko and ja (`my-posts.tsx`, `messages/*.json`). Verify: each scenario of the two Your posts requirements in the spec; the row's line doesn't change after it first shows; the last item deleted takes the count away; Continue, Post again and Delete post work as before, up to the request; headings are in order; 320, 390 and 1280 px, dark and light, en, ko and ja. Checks pass.
+- [x] 4.2 Not on Trade moves inside the fold, with its count on the row and on the "no posts" card, in en, ko and ja (`my-posts.tsx`, `messages/*.json`). Verify: each scenario of the two Your posts requirements in the spec; the row's line doesn't change after it first shows; the last item deleted takes the count away; Continue, Post again and Delete post work as before, up to the request; headings are in order; 320, 390 and 1280 px, dark and light, en, ko and ja. Checks pass.
+  Done: Not on Trade opens and closes with the posts; the row and the "no posts" card read "N not on Trade" (en, ko, ja) with no scroll sideways at 320, 390 or 1280 px, and h3 sits under h2. Nothing on Trade starts shown, a saved Hide stays. A failed drafts read leaves the row without the count and no placeholder on a refocus. Continue and Post again open the composer, Delete post its dialog (cancelled). The count went when a refetch returned no drafts; no real delete was made.
 
 ## 5. Close
 

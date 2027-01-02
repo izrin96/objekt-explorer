@@ -1209,6 +1209,7 @@
   "trade_my_posts_listed": "掲載中 {count}",
   "trade_my_posts_idle": "休止中 {count}",
   "trade_my_posts_empty": "残りなし {count}",
+  "trade_my_posts_off": "未掲載 {count}",
   "trade_my_posts_show": "表示",
   "trade_my_posts_hide": "非表示",
   "trade_post_listed": "掲載中",

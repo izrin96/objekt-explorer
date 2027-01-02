@@ -1209,6 +1209,7 @@
   "trade_my_posts_listed": "게시 중 {count}",
   "trade_my_posts_idle": "휴면 {count}",
   "trade_my_posts_empty": "남은 항목 없음 {count}",
+  "trade_my_posts_off": "거래에 없음 {count}",
   "trade_my_posts_show": "보기",
   "trade_my_posts_hide": "숨기기",
   "trade_post_listed": "게시 중",
