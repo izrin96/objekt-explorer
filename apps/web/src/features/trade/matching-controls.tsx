@@ -48,8 +48,7 @@ function MutualButton({
   onChange: (on: boolean) => void;
   count: number | undefined;
 }) {
-  const shown =
-    count === undefined ? null : count > COUNT_CAP ? `${COUNT_CAP}+` : formatCount(count);
+  const shown = count ? (count > COUNT_CAP ? `${COUNT_CAP}+` : formatCount(count)) : null;
   return (
     <TogglePrimitive
       pressed={pressed}
@@ -62,17 +61,13 @@ function MutualButton({
         />
       }
       aria-label={
-        shown && count
-          ? m.trade_tab_with_count({ label: m.trade_mutual_only(), count: shown })
-          : undefined
+        shown ? m.trade_tab_with_count({ label: m.trade_mutual_only(), count: shown }) : undefined
       }
     >
       {m.trade_mutual_only()}
-      {count !== 0 ? (
-        <span aria-hidden className="text-muted-foreground min-w-[2ch] text-xs">
-          {shown}
-        </span>
-      ) : null}
+      <span aria-hidden className="text-muted-foreground min-w-[2ch] text-xs">
+        {shown}
+      </span>
     </TogglePrimitive>
   );
 }
@@ -83,7 +78,7 @@ export function MatchingControls(props: MatchingProps) {
   const scope = scopeOf(mode, urlType);
   const selected = comparedList(list, tradeLists, scope);
   // asked beside the feed on a cold cache, the count ranks everyone a second time
-  const { data, isError } = useQuery({
+  const { data: count } = useQuery({
     ...mutualCountOptions(comparedList(list, tradeLists, scopeOf("mutual", urlType))?.slug),
     enabled: listReady,
   });
@@ -136,11 +131,7 @@ export function MatchingControls(props: MatchingProps) {
         onChange={(value) => onChange({ list: value === ALL_LISTS ? undefined : value })}
       />
       <span className="flex items-center gap-1">
-        <MutualButton
-          pressed={mutual}
-          onChange={setMutual}
-          count={data ?? (isError ? 0 : undefined)}
-        />
+        <MutualButton pressed={mutual} onChange={setMutual} count={count} />
         <MatchHelp />
       </span>
     </>

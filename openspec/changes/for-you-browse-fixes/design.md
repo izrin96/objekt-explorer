@@ -35,7 +35,7 @@ Points 2 and 3 came from reading `@tanstack/query-core` 5.108.9 and were proven 
 ### B5: the number is read after the list, in a place held for it
 
 - **After, not with.** The audit suggested loading the number together with the list. Once the server stops waiting, that would run the two rankings side by side on every cold opening. So the number's query is enabled once the list for the current choice is there, and reads what the list cached. It comes slightly later than it could.
-- **The place.** While the number is unknown, `MutualButton` draws an empty, hidden span as wide as two digits. A number of zero, or a failed count, takes the place away. "99+" is a few pixels wider; at 1280 px the row has about 115 px to spare once Reset is gone.
+- **The place.** `MutualButton` always draws a hidden span as wide as two digits, empty until there is a number to show. It stays empty for a number of zero or a failed count: on a phone, taking it away put the button back on the line above and moved the list up 36 px. "99+" is a few pixels wider; at 1280 px the row has about 115 px to spare once Reset is gone.
 - **Reset filter is left out of the row while it can do nothing** (chosen by the owner). `BrowseFilters` renders `ResetButton` only when `filtering`. The shared button and the other pages stay as they are. On a press that removes it, focus moves with `focusIfLost` to the first visible control on the row. The sheet's Reset is in a footer of its own, so it stays greyed there.
 - **Kept greyed** was the alternative: nothing would jump, but Reset would always stand alone on a second line at 1280 px.
 
