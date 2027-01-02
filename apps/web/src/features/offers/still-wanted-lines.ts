@@ -26,16 +26,36 @@ export function stillWantedLines(legs: WantedLeg[]): StillWantedLine[] {
   return lines;
 }
 
-export function stillWantedText(objektName: string, { name, count = 1, version }: WantedOn) {
-  const objekt = version
+export type StillWantedBox = { slug: string; name: string; lines: StillWantedLine[] };
+
+// by code unit: a locale's order can differ between the server and the browser
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function stillWantedBoxes(legs: WantedLeg[]): StillWantedBox[] {
+  const boxes = new Map<string, StillWantedBox>();
+  for (const line of stillWantedLines(legs)) {
+    const { slug, name } = line.list;
+    const box = boxes.get(slug) ?? { slug, name, lines: [] };
+    box.lines.push(line);
+    boxes.set(slug, box);
+  }
+  // the legs' order would move a box once its first line goes
+  return [...boxes.values()].sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
+}
+
+export function wantedObjektName(objektName: string, { version }: WantedOn) {
+  return version
     ? m.offer_picker_tile_name({
         name: objektName,
         line: version === "reprint" ? m.objekt_reprint() : m.objekt_original(),
       })
     : objektName;
-  return count > 1
-    ? m.offer_still_wanted_count({ objekt, list: name, count: formatCount(count) })
-    : m.offer_still_wanted({ objekt, list: name });
+}
+
+export function stillWantedText(objektName: string, list: WantedOn) {
+  const objekt = wantedObjektName(objektName, list);
+  const { count = 1 } = list;
+  return count > 1 ? m.offer_still_wanted_times({ objekt, count: formatCount(count) }) : objekt;
 }
 
 export function removeText({ count = 1 }: WantedOn) {
@@ -44,13 +64,12 @@ export function removeText({ count = 1 }: WantedOn) {
     : m.offer_still_wanted_remove();
 }
 
-/** `always` takes the list's other lines too, and `left` can name one of those. */
 export function droppedText(
-  { collectionSlug, list: { name: list } }: StillWantedLine,
+  list: string,
   { removed, left }: { removed: number; left?: readonly string[] },
 ) {
   if (removed === 0) return null;
-  return left?.includes(collectionSlug)
+  return left?.length
     ? m.offer_still_wanted_lowered({ list })
     : m.offer_still_wanted_removed({ list });
 }

@@ -3,6 +3,7 @@ import * as z from "zod";
 
 import { PICKER_SORTS } from "../constants";
 import { chatPartnerSchema, chatTargetSchema, FLAG_CATEGORIES } from "./chat";
+import { dealSchema } from "./chat-deal";
 import { addressSchema } from "./common/address";
 import { candidateCursorSchema, timestampTextSchema } from "./common/cursor";
 import { collectionFiltersSchema } from "./common/filters";
@@ -281,7 +282,13 @@ const historyCursorSchema = z.object({
 });
 export type HistoryCursor = z.infer<typeof historyCursorSchema>;
 
-export const mineInputSchema = z.object({ cursor: historyCursorSchema.optional() });
+export const MINE_HISTORIES = ["all", "trades", "offers"] as const;
+export type MineHistory = (typeof MINE_HISTORIES)[number];
+
+export const mineInputSchema = z.object({
+  cursor: historyCursorSchema.optional(),
+  history: z.enum(MINE_HISTORIES).default("all"),
+});
 
 /** One objekt the builder may pick; `objektId` null is "any copy". */
 const candidateItemSchema = z.object({
@@ -619,6 +626,8 @@ const mineRowBase = {
   partner: chatPartnerSchema,
   /** an open offer waiting on the viewer */
   yourTurn: z.boolean(),
+  /** while it is open or running, and after it while the viewer can still rate it; a server from before sends none */
+  deal: dealSchema.nullish(),
   give: offerItemViewSchema.array(),
   get: offerItemViewSchema.array(),
   topup: topupViewSchema.nullable(),

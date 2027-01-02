@@ -2,7 +2,7 @@
 
 ## Trade page
 
-A new trade state starts in the pure modules (`next-step.ts`, `exchange.ts`, `trade-clock.ts`, beside their tests), then `next-step-banner.tsx` maps it to copy worded in `next-step-text.ts`. The phone bar reads the same `primary`. The site keeps no paid state, so the payer's line stays on both turn states after the money was sent. The exchange draws both sides unvirtualised at every width, up to twice `OFFER_SIDE_LIMIT` tiles, as do the builder's sides: virtualise them before the limit rises.
+A new trade state starts in the pure modules (`next-step.ts`, `exchange.ts`, `trade-clock.ts`, beside their tests), then `next-step-banner.tsx` maps it to copy worded in `next-step-text.ts`. The phone bar reads the same `primary`. The site keeps no paid state, so the payer's line stays on both turn states after the money was sent. My trades' Needs you, its chips and the Inbox go by one rule: `dealFor` and `needsYou` (`packages/api/src/schemas/chat-deal.ts`), worded by `features/offers/deal-text.ts`. The exchange draws both sides unvirtualised at every width, up to twice `OFFER_SIDE_LIMIT` tiles, as do the builder's sides: virtualise them before the limit rises.
 
 Send to names `partner.receiveAt` alone when the partner chose a receiving profile, else their default profile and each profile in `also`. The choice narrows Send to and never verification. A transfer to any of the partner's linked profiles still verifies the leg. Receive at shows only what `TradeView.receiveAt.options` offers, and `receive-at.ts` (tested) picks the profile it starts on.
 

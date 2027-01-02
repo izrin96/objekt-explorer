@@ -66,7 +66,7 @@ export const mayWaitForPartner = (
   trade: TradeCounts & { bothGive: boolean; partnerUnverified: boolean },
 ) => trade.bothGive && trade.partnerUnverified && tradeStep(trade) === "yourTurn";
 
-function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
+export function dealFor(row: DealRow, viewerId: string, now: Date): Deal | null {
   const { trade } = row;
   if (trade === null) {
     if (row.offerStatus !== "open" || new Date(row.offerExpiresAt) <= now) return null;

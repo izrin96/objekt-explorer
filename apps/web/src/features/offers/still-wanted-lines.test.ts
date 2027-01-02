@@ -3,7 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { m } from "@/paraglide/messages";
 import { check } from "@/test/check";
 
-import { droppedText, removeText, stillWantedLines, stillWantedText } from "./still-wanted-lines";
+import {
+  droppedText,
+  removeText,
+  stillWantedBoxes,
+  stillWantedLines,
+  stillWantedText,
+} from "./still-wanted-lines";
 
 const KEEPERS = { slug: "keep1", name: "keepers" };
 const HUNT = { slug: "hunt1", name: "binary hunt" };
@@ -30,35 +36,62 @@ describe("stillWantedLines", () => {
   });
 });
 
+describe("stillWantedBoxes", () => {
+  const shape = (legs: Parameters<typeof stillWantedBoxes>[0]) =>
+    stillWantedBoxes(legs).map((box) => [box.name, box.lines.map((line) => line.collectionSlug)]);
+
+  test("one list with three objekts is one box", () => {
+    const legs = ["a", "b", "c"].map((collectionSlug) => ({
+      collectionSlug,
+      wantedOn: [KEEPERS],
+    }));
+    expect(shape(legs)).toEqual([["keepers", ["a", "b", "c"]]]);
+  });
+
+  test("one objekt on two lists is in both boxes", () => {
+    expect(shape([{ collectionSlug: "a", wantedOn: [KEEPERS, HUNT] }])).toEqual([
+      ["binary hunt", ["a"]],
+      ["keepers", ["a"]],
+    ]);
+  });
+
+  test("boxes stand by the name's code units, then the slug, in every locale", () => {
+    const wantedOn = [
+      { slug: "b", name: "same" },
+      { slug: "c", name: "a" },
+      { slug: "a", name: "same" },
+      { slug: "d", name: "Z" },
+    ];
+    const boxes = stillWantedBoxes([{ collectionSlug: "x", wantedOn }]);
+    expect(boxes.map((box) => box.slug)).toEqual(["d", "c", "a", "b"]);
+  });
+
+  test("two versions of one objekt are two lines of one box", () => {
+    const wantedOn = [
+      { ...KEEPERS, version: "original" as const },
+      { ...KEEPERS, version: "reprint" as const },
+    ];
+    expect(shape([{ collectionSlug: "a", wantedOn }])).toEqual([["keepers", ["a", "a"]]]);
+  });
+});
+
 describe("stillWantedText", () => {
   const objekt = "HaSeul 302Z";
 
-  test("a collection wanted once, or from a server before counts, shows no number", () => {
-    const once = m.offer_still_wanted({ objekt, list: "keepers" });
-    check(stillWantedText(objekt, { ...KEEPERS, count: 1 })).toBe(once);
-    check(stillWantedText(objekt, KEEPERS)).toBe(once);
+  test("a collection wanted once, or from a server before counts, is its name alone", () => {
+    expect(stillWantedText(objekt, { ...KEEPERS, count: 1 })).toBe(objekt);
+    expect(stillWantedText(objekt, KEEPERS)).toBe(objekt);
   });
 
   test("a collection wanted several times shows how many", () => {
     check(stillWantedText(objekt, { ...KEEPERS, count: 3 })).toBe(
-      m.offer_still_wanted_count({ objekt, list: "keepers", count: "3" }),
+      m.offer_still_wanted_times({ objekt, count: "3" }),
     );
   });
-});
 
-describe("a line for one version", () => {
-  const rs = { ...KEEPERS, version: "reprint" as const };
-  const original = { ...KEEPERS, version: "original" as const };
-
-  test("two versions on one list are two lines", () => {
-    const leg = { collectionSlug: "haseul-302z", wantedOn: [original, rs] };
-    expect(stillWantedLines([leg, leg])).toHaveLength(2);
-  });
-
-  test("the line names the version", () => {
-    const objekt = m.offer_picker_tile_name({ name: "HaSeul 302Z", line: m.objekt_reprint() });
-    check(stillWantedText("HaSeul 302Z", rs)).toBe(
-      m.offer_still_wanted({ objekt, list: "keepers" }),
+  test("a line for one version names it", () => {
+    check(stillWantedText(objekt, { ...KEEPERS, version: "reprint" })).toBe(
+      m.offer_picker_tile_name({ name: objekt, line: m.objekt_reprint() }),
     );
   });
 });
@@ -74,30 +107,27 @@ describe("removeText", () => {
 });
 
 describe("droppedText", () => {
-  const haseul = { collectionSlug: "haseul-302z", list: KEEPERS };
   const removed = m.offer_still_wanted_removed({ list: "keepers" });
   const lowered = m.offer_still_wanted_lowered({ list: "keepers" });
 
   test("a collection no longer on the list is removed", () => {
-    check(droppedText(haseul, { removed: 3, left: [] })).toBe(removed);
+    check(droppedText("keepers", { removed: 3, left: [] })).toBe(removed);
   });
 
   test("a collection still on the list has a lower count", () => {
-    check(droppedText(haseul, { removed: 1, left: ["haseul-302z"] })).toBe(lowered);
+    check(droppedText("keepers", { removed: 1, left: ["haseul-302z"] })).toBe(lowered);
   });
 
-  test("Always on two lines speaks of the one pressed", () => {
-    const heejin = { collectionSlug: "heejin-301z", list: KEEPERS };
+  test("any line of the box still held reads lowered, whichever was pressed", () => {
     const result = { removed: 2, left: ["heejin-301z"] };
-    check(droppedText(haseul, result)).toBe(removed);
-    check(droppedText(heejin, result)).toBe(lowered);
+    check(droppedText("keepers", result)).toBe(lowered);
   });
 
   test("a server before `left` took every copy off", () => {
-    check(droppedText(haseul, { removed: 3 })).toBe(removed);
+    check(droppedText("keepers", { removed: 3 })).toBe(removed);
   });
 
   test("nothing changed says nothing", () => {
-    expect(droppedText(haseul, { removed: 0, left: ["haseul-302z"] })).toBeNull();
+    expect(droppedText("keepers", { removed: 0, left: ["haseul-302z"] })).toBeNull();
   });
 });

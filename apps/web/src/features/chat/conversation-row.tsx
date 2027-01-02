@@ -7,6 +7,7 @@ import { type ReactNode } from "react";
 import { TagBadges } from "@/features/list/tag-label";
 import { collectionName } from "@/features/objekt/collection-name";
 import { ReprintChip } from "@/features/objekt/reprint-chip";
+import { rowText } from "@/features/offers/deal-text";
 import { OfferThumb } from "@/features/offers/offer-item";
 import { OnlineAvatar } from "@/features/presence/online-avatar";
 import { formatCount } from "@/lib/number";
@@ -17,7 +18,7 @@ import { m } from "@/paraglide/messages";
 
 import type { Draft } from "./conversation-list-hooks";
 import { ConversationMenu } from "./conversation-menu";
-import { dealNo, offerPreview, rowText, rowTone } from "./deal-text";
+import { dealNo, offerPreview, rowTone } from "./deal-text";
 import { mutedLabel } from "./format";
 
 export function DraftRow({ draft }: { draft: Draft }) {

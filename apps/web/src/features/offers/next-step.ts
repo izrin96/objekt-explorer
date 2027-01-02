@@ -284,7 +284,7 @@ export function sideStatus(trade: Trade, side: "give" | "get"): SideStatus | nul
   if (waiting.length > 0) {
     if (side === "give") return "youOwe";
     const youOwe = trade.legs.some(
-      (leg) => leg.fromYou && leg.state === "waiting" && pending(leg).length === 0,
+      (leg) => leg.fromYou && leg.state === "waiting" && !leg.stuck && pending(leg).length === 0,
     );
     return youOwe && !waitsForPartner(trade) ? "afterYouSend" : "waitingOnThem";
   }
