@@ -33,6 +33,7 @@ import {
 import { comparedList, scopeOf, tradeListsOf } from "./compare-rule";
 import { NEW_POST } from "./composer/link";
 import { useOpenComposer } from "./composer/use-open-composer";
+import { useCutFeed } from "./cut-feed";
 import { HiddenPartnersDialog } from "./hidden-partners-dialog";
 import { LoadError } from "./load-error";
 import { ComparedLine, MatchingControls } from "./matching-controls";
@@ -61,10 +62,12 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     () => toBrowseInput(search, artists, selected, surface, tradeLists),
     [search, artists, selected, surface, tradeLists],
   );
-  const query = useInfiniteQuery(peopleOptions(input));
+  const feedOptions = peopleOptions(input);
+  const query = useInfiniteQuery(feedOptions);
   // the feed can arrive before the page hydrates, and the server drew none of it
   const unsent = forYou && !hydrated;
   const data = unsent ? undefined : query.data;
+  useCutFeed(feedOptions.queryKey, unsent);
   const sideCompare = useMemo(
     () => ({ list: input.list, mutual: input.match === "mutual" }),
     [input.list, input.match],

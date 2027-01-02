@@ -22,7 +22,7 @@ On Browse and For you, Reset filter SHALL show on the filter row only while a fi
 - **THEN** the button goes away and the first control on the filter row has focus
 
 ### Requirement: For you opens before its list is ready
-Opened by address, by an outside link or by a reload, For you SHALL show its title, tabs, controls and placeholder rows without waiting for the list, as it does when opened from the tabs. The list SHALL take the place of the placeholder rows when it is ready, and the controls SHALL work meanwhile. The list SHALL be read once for such an opening.
+Opened by address, by an outside link or by a reload, For you SHALL show its title, tabs, controls and placeholder rows without waiting for the list, as it does when opened from the tabs. The list SHALL take the place of the placeholder rows when it is ready, and the controls SHALL work meanwhile. The list SHALL be read once for such an opening, and again only when it has not come after 15 seconds.
 
 #### Scenario: A slow list
 - **WHEN** a signed-in viewer reloads `/trade/for-you` and the list takes 5 seconds
@@ -39,6 +39,10 @@ Opened by address, by an outside link or by a reload, For you SHALL show its tit
 #### Scenario: A change before the list arrives
 - **WHEN** the viewer turns on Can swap while the placeholder rows still show
 - **THEN** the placeholder rows stay until the list for Can swap is ready, and the earlier list never shows
+
+#### Scenario: The connection drops before the list
+- **WHEN** the page shows its placeholder rows and its response breaks off before the list has come
+- **THEN** 15 seconds after it opened, the page reads the list itself, and shows it, or the error with Retry
 
 ### Requirement: The Can swap number moves nothing
 Until the number on Can swap is known, the button SHALL hold room for two digits. At 1280 px and at 390 px wide, in every language, the number's arrival SHALL move neither the controls after the button onto another line nor the list.
@@ -286,3 +290,130 @@ The help beside the controls SHALL describe the mutual score as what the two peo
 #### Scenario: Headings under Mutual only
 - **WHEN** the viewer turns on Can swap
 - **THEN** the feed lists the Mutual people with no section heading
+
+### Requirement: Reset on Browse
+On Browse, Reset, when it shows, SHALL come last on the filter row, after the Post type menu, at every width and in the keyboard order.
+
+#### Scenario: Browse at 1440 px
+- **WHEN** a visitor opens Browse at 1440 px with a filter set
+- **THEN** the row reads the facets, Version, the Post type menu, then Reset
+
+### Requirement: Where the Version filter sits
+
+From `md` up, the Version dropdown SHALL sit on the filter row, after the facets and before the Post type menu. Below `md` it SHALL sit in the filter sheet, and the Filters button's count SHALL include it. It SHALL show when a selected artist has reprints, when `slug` is set, or when a version is chosen, and otherwise SHALL be hidden.
+
+#### Scenario: Desktop
+
+- **WHEN** a visitor with tripleS selected opens Browse at 1280 px with a filter set
+- **THEN** the row reads the facets, Version, the Post type menu, then Reset
+
+#### Scenario: Phone
+
+- **WHEN** a viewer opens For you at 390 px, chooses RS in Filters and closes the sheet
+- **THEN** the button reads "Filters 1", the chip "Version: RS" shows, and the page doesn't scroll sideways
+
+#### Scenario: No artist with reprints
+
+- **WHEN** a viewer has only idntt selected and opens Browse
+- **THEN** no Version dropdown shows, on the row or in the sheet
+
+#### Scenario: A link for that viewer
+
+- **WHEN** the same viewer opens `/trade?version=reprint`
+- **THEN** the dropdown shows RS, the feed says that no post fits the filters, and Reset lists every post with an idntt objekt
+
+### Requirement: Your posts and Post a list
+A signed-in viewer's posts SHALL be summarised above the feed in one row: the title Your posts, how many of them are listed, how many are idle, how many have nothing left (see Posts nobody can see), when the next bump is allowed while it is not and no trade block applies, the one Bump control (see Bump), disabled until then, a Copy link control, a New post control that opens the post composer, and a control that shows or hides the posts. The row SHALL show on Browse; For you and a signed-out visitor SHALL keep a New post control above the feed in its place. Shown, each entry SHALL be one post and show:
+- its tags, its kind (Swap, Sell or Buy), its name when it has one, and its label (see Post label and Names on Trade posts);
+- each side with its role: Offering for a have side, Looking for for a want side, Selling for a sale side; a side held by one of the viewer's lists, as a post that follows a list holds it, also names that list, linking to its list page;
+- the option it carries: "Would also pay" on a Swap post that would, "Also on Market" on a Sell post;
+- whether the post is listed, idle, out of objekts or hidden (see Posts nobody can see), and when it was last changed;
+- a menu with Edit post, View post, Copy link, Take off Trade and Delete post (see Delete post).
+
+The row's Copy link SHALL copy the viewer's person page (see `web-trade-person-pages`), `/trade/@<their handle>`, and each entry's menu SHALL also hold Copy link, copying that post's page, `/trade/@<their handle>/<anchor slug>`; each confirms with "Link copied" and the copied address. The row's Copy link SHALL be disabled while none of the posts is listed, the viewer is under a trade block, or the viewer has no linked Cosmo profile and so no handle, staying focusable and saying which reason applies. An entry's View post SHALL open that post's page in the same tab. An entry's View post and Copy link SHALL each be disabled in the same way while that post is idle or has nothing left, or for the same block or missing profile.
+
+With no choice saved in this browser, the posts SHALL start shown when one is idle or has nothing left, or when the only ones are not on Trade, and hidden otherwise. Showing or hiding them SHALL be remembered in this browser, and that choice SHALL win over the default. With none on Trade, the row SHALL say so, with New post. A signed-out visitor activating New post SHALL be sent to `/login?redirect=/trade`.
+
+#### Scenario: New post on For you
+- **WHEN** a signed-in viewer opens `/trade/for-you`
+- **THEN** no Your posts row shows, and a New post control above the feed opens the composer
+
+#### Scenario: Summary of six posts
+- **WHEN** the viewer has six posts, one idle, and last bumped 2 days ago
+- **THEN** the row reads Your posts with 5 listed and 1 idle, and its Bump control is enabled
+
+#### Scenario: Bumped within the day
+- **WHEN** the viewer has three posts and bumped an hour ago
+- **THEN** the row reads Your posts with 3 listed and the next bump in 23 hours, and its Bump control is disabled
+
+#### Scenario: Starts hidden when nothing is idle
+- **WHEN** none of the viewer's posts is idle and they have never shown or hidden them
+- **THEN** only the summary row is above the feed
+
+#### Scenario: Starts shown when a post is idle
+- **WHEN** one of the viewer's posts is idle and they have never shown or hidden them
+- **THEN** the posts are listed under the summary row
+
+#### Scenario: The choice is remembered
+- **WHEN** the viewer hides the posts and later opens `/trade` again in the same browser, with a post now idle
+- **THEN** the posts stay hidden, and the summary row still counts the idle post
+
+#### Scenario: Post from the dialog
+- **WHEN** the viewer, whose last post is `#P-004`, activates New post, picks Buy, adds two collections to Wants and posts
+- **THEN** the post is on Trade and in matching, and appears under Your posts as `#P-005`, bumped just now
+
+#### Scenario: Unbound have list
+- **WHEN** a viewer with no linked Cosmo profile opens New post and picks Swap
+- **THEN** the Has side's Add objekts and Copy from a list… are disabled with the reason shown, and the Wants side can be filled
+
+#### Scenario: A Swap post entry
+- **WHEN** the viewer's Swap post `#P-003` follows their lists "spares" and "binary hunt" and would also pay
+- **THEN** its entry shows WTT and WTB, Swap, `#P-003`, Offering spares, Looking for binary hunt, and "Would also pay"
+
+#### Scenario: A post made without lists
+- **WHEN** the viewer's Swap post `#P-007` was made in the composer and would not also pay
+- **THEN** its entry shows WTT, Swap, `#P-007`, Offering and Looking for, with no list link, and its menu holds Delete post
+
+#### Scenario: A named post entry
+- **WHEN** the viewer's Swap post `#P-022`, made in the composer, is named "Spare SeoYeons"
+- **THEN** its entry shows WTT, Swap, "Spare SeoYeons" and then `#P-022` muted
+
+#### Scenario: A named post that follows lists
+- **WHEN** the viewer named their Swap post `#P-003`, which follows "spares" and "binary hunt", "Old binary"
+- **THEN** its entry shows Swap, "Old binary", `#P-003`, Offering spares and Looking for binary hunt
+
+#### Scenario: Take down from the dialog
+- **WHEN** the viewer chooses Take off Trade on a Sell post
+- **THEN** its sale side leaves `/trade`, Market and For you
+
+#### Scenario: Copy the link to all posts
+- **WHEN** the viewer activates Copy link on the Your posts row with 3 listed posts
+- **THEN** `/trade/@<their handle>` is copied, and opening it shows their row with the 3 posts
+
+#### Scenario: Copy one post's link
+- **WHEN** the viewer chooses Copy link in the menu of their listed Swap post anchored on "spares"
+- **THEN** `/trade/@<their handle>/<spares slug>` is copied
+
+#### Scenario: Copy link without a profile
+- **WHEN** a viewer whose account links no Cosmo profile has a listed want post
+- **THEN** the row's Copy link is disabled and says to link a Cosmo profile first
+
+#### Scenario: Copy link under a trade block
+- **WHEN** a viewer under a trade block opens Your posts
+- **THEN** the row's Copy link is disabled and says a trade block hides their posts from Trade
+
+#### Scenario: Copy link with every post idle
+- **WHEN** every one of the viewer's posts is idle
+- **THEN** the row's Copy link is disabled and says to bump first
+
+#### Scenario: No posts
+- **WHEN** a signed-in viewer has no posts
+- **THEN** the row says they have no posts on Trade and offers New post
+
+#### Scenario: View one post
+- **WHEN** the viewer chooses View post in the menu of their listed Swap post anchored on "spares"
+- **THEN** `/trade/@<their handle>/<spares slug>` opens, showing that post outlined
+
+#### Scenario: View post on an idle post
+- **WHEN** the viewer opens the menu of an idle post
+- **THEN** View post and Copy link are disabled, each saying to bump first
