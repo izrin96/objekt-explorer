@@ -75,6 +75,6 @@ Web only. To go back, deploy the web before it; nothing is stored in a new form.
 
 ## After the deploy
 
-- Time the first byte and the end of `/trade/for-you`, signed in, before and after. This is a production read and needs the owner's yes.
+- Time the first byte and the end of `/trade/for-you` again, signed in to the same test account. This is a production read and needs the owner's yes. Before, on 2027-01-02 at 07:58 UTC, three loads in a row, from a laptop: first byte after 2.1, 1.6 and 1.5 s, end after 2.3, 1.8 and 1.7 s. That is one account, and it includes the network and everything else the page reads.
 - See that the grey rows really come first through the production proxy, with a cold cache.
 - Sentry: no new hydration errors on `/trade/for-you`. Its filter for those stays on, so also look at the browser's console.
