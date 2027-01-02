@@ -77,7 +77,6 @@ export function MatchingControls(props: MatchingProps) {
   const mutual = mode === "mutual";
   const scope = scopeOf(mode, urlType);
   const selected = comparedList(list, tradeLists, scope);
-  // asked beside the feed on a cold cache, the count ranks everyone a second time
   const { data: count } = useQuery({
     ...mutualCountOptions(comparedList(list, tradeLists, scopeOf("mutual", urlType))?.slug),
     enabled: listReady,

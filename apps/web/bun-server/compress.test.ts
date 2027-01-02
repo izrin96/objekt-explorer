@@ -6,7 +6,6 @@ import { compressResponse } from "./compress";
 test("a page's first part arrives whole while the rest is still to come", async () => {
   const first = `<!doctype html>${"<p>row</p>".repeat(500)}<script>start()</script>`;
   const page = new ReadableStream<Uint8Array>({
-    // never closed: the rest of the page is still being read
     start: (controller) => controller.enqueue(new TextEncoder().encode(first)),
   });
   const response = compressResponse(

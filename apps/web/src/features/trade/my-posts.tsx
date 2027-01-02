@@ -55,8 +55,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const hydrated = useHydrated();
   const now = query.dataUpdatedAt;
 
-  // the row waits for the drafts too, so its count doesn't arrive late and wrap the line. A retry
-  // of a failed read is pending again and must not bring the placeholder back
+  // a retry of a failed read is pending again and must not bring the placeholder back
   const draftsUnread = draftsQuery.isPending && !(hydrated && draftsQuery.isFetched);
   if (query.isPending || draftsUnread) return <MyPostsSkeleton />;
   if (query.isError && !query.data) {

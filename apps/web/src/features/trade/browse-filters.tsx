@@ -62,12 +62,10 @@ export function BrowseFilters({
 
   const row = useRef<HTMLDivElement>(null);
   const resetPressed = useRef(false);
-  // the press removes the button, so focus can only move once it has gone
   useEffect(() => {
     if (filtering || !resetPressed.current) return;
     resetPressed.current = false;
     focusIfLost(() =>
-      // the Filters button is first, and hidden from `md` up
       [...row.current!.querySelectorAll("button")].find((el) => el.getClientRects().length > 0),
     );
   }, [filtering]);

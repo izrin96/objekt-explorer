@@ -63,7 +63,6 @@ export function BrowseFeed({
       {isPlaceholderData ? (
         <>
           <PendingStatus />
-          {/* no height, so the rows don't move; `top-13` is the top bar's height */}
           <div className="pointer-events-none sticky top-13 z-10 flex h-0 items-start justify-center">
             <span className="bg-popover mt-4 rounded-full border p-2">
               <Spinner aria-hidden role={undefined} className="size-5" />

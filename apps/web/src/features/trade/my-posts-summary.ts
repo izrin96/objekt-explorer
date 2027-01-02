@@ -17,9 +17,7 @@ export function summarizePosts(posts: readonly PostState[]) {
   };
 }
 
-/** Whether Your posts starts shown, while this browser has no saved choice. */
 export function startsShown(posts: readonly PostState[], offTrade: number): boolean {
-  // with nothing on Trade there is only what is off it, so a first draft shows its Continue
   if (posts.length === 0) return offTrade > 0;
   const { idle, empty } = summarizePosts(posts);
   return idle > 0 || empty > 0;
