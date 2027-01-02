@@ -300,6 +300,7 @@ export const copyIntoOutputSchema = copyCountsSchema.extend({
   skipped: z.number(),
   rules: z.number().int().optional(),
 });
+export type CopyIntoResult = z.infer<typeof copyIntoOutputSchema>;
 
 export const copyPreviewOutputSchema = copyCountsSchema;
 export const copyListOutputSchema = copyCountsSchema.extend({ slug: z.string() });

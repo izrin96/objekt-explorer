@@ -96,13 +96,13 @@ describe("offerRuleStateOf", () => {
 describe("offerRuleStateOf lines", () => {
   test("a Buy post always speaks of what isn't on Want", () => {
     const buy = { kind: "buy", takesSwaps: false } as const;
-    expect(state(buy)).toMatchObject({ holds: true, line: "off_want" });
-    expect(state({ ...buy, changed: false })).toMatchObject({ holds: true, open: false });
+    expect(state(buy)).toMatchObject({ speaksOfWants: true, line: "off_want" });
+    expect(state({ ...buy, changed: false })).toMatchObject({ speaksOfWants: true, open: false });
   });
 
   test("an unread Wants is taken as held", () => {
     const sell = { kind: "sell", takesSwaps: false, wants: "unread" } as const;
-    expect(state(sell)).toMatchObject({ holds: true, line: "off_want" });
+    expect(state(sell)).toMatchObject({ speaksOfWants: true, line: "off_want" });
     expect(state({ wants: "unread" }).line).toBeNull();
   });
 

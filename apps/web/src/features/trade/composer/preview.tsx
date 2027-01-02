@@ -87,7 +87,7 @@ type SheetView =
       rule?: Rule;
     }
   | { view: "rule-objekts"; slug: string; rule: Rule }
-  | { view: "all"; slug: string; name: string; ratio: RatioSide | null; ticked?: number[] };
+  | { view: "all"; slug: string; name: string; ratio: RatioSide | null; toPrice?: number[] };
 
 export type SideStart = {
   block: (role: PreviewSide["role"]) => StartBlock | null;
@@ -108,7 +108,7 @@ export type FollowState = {
 export type OfferRuleState = {
   open: boolean;
   remove: OfferRuleRemove;
-  holds: boolean;
+  speaksOfWants: boolean;
   line: OfferRuleLine | null;
   onChange: (open: boolean) => void;
 };
@@ -145,19 +145,17 @@ export function ComposerPreview({
   const keep = (slug: string, update: (prev: Kept<ValidObjekt>) => Kept<ValidObjekt>) =>
     setKept((all) => ({ ...all, [slug]: update(all[slug] ?? NOTHING_KEPT) }));
   const opener = useRef<HTMLElement | null>(null);
-  // the sheet now up, which an Add that finishes late compares itself with
-  const session = useRef(0);
+  const shownSession = useRef(0);
   const section = useRef<HTMLElement>(null);
   const bottom = sheet?.view === "add" || sheet?.view === "all";
+  const startedSideButton = (slug: string, control: "rule" | "copy" | "tile") => {
+    const find = (name: typeof control) =>
+      section.current?.querySelector<HTMLElement>(`[data-add-${name}="${CSS.escape(slug)}"]`);
+    return find(control) ?? find("tile") ?? null;
+  };
   const finalFocus = () => {
     if (opener.current?.isConnected) return opener.current;
-    if (!sheet) return null;
-    const find = (control: "rule" | "tile") =>
-      section.current?.querySelector<HTMLElement>(
-        `[data-add-${control}="${CSS.escape(sheet.slug)}"]`,
-      );
-    // a rule form opened as the side started: its button is the started side's by now
-    return (sheet.view === "rule" ? find("rule") : null) ?? find("tile") ?? null;
+    return sheet ? startedSideButton(sheet.slug, sheet.view === "rule" ? "rule" : "tile") : null;
   };
   const [copyInto, setCopyInto] = useState<{ slug: string | null; open: boolean }>({
     slug: null,
@@ -166,12 +164,7 @@ export function ComposerPreview({
   const copyOpener = useRef<HTMLElement | null>(null);
   const copyFinalFocus = () => {
     if (copyOpener.current?.isConnected) return copyOpener.current;
-    const find = (control: "copy" | "tile") =>
-      section.current?.querySelector<HTMLElement>(
-        `[data-add-${control}="${CSS.escape(copyInto.slug ?? "")}"]`,
-      );
-    // copied as the side started: its button is the started side's by now
-    return find("copy") ?? find("tile") ?? null;
+    return startedSideButton(copyInto.slug ?? "", "copy");
   };
   const openCopyInto = (slug: string, from: HTMLElement | null) => {
     copyOpener.current = from;
@@ -247,8 +240,8 @@ export function ComposerPreview({
       );
       keep(view.slug, (prev) => ({ ...prev, ticked: withoutHeld(prev.ticked, held) }));
     }
-    session.current += 1;
-    setSheet({ ...view, session: session.current });
+    shownSession.current += 1;
+    setSheet({ ...view, session: shownSession.current });
     setSheetOpen(true);
   };
 
@@ -406,7 +399,7 @@ export function ComposerPreview({
               name={sheet.name}
               focusTitle={sheet.focusTitle}
               onDone={() => {
-                if (session.current === sheet.session) setSheetOpen(false);
+                if (shownSession.current === sheet.session) setSheetOpen(false);
               }}
               kept={kept[sheet.slug] ?? NOTHING_KEPT}
               onKeep={(update) => keep(sheet.slug, update)}
@@ -431,7 +424,7 @@ export function ComposerPreview({
               name={sheet.name}
               ratio={sheet.ratio}
               follows={followsOf(sheet.ratio)}
-              initialTicked={sheet.ticked}
+              toPrice={sheet.toPrice}
               onAdd={() =>
                 openSheet(
                   { view: "add", slug: sheet.slug, name: sheet.name, focusTitle: true },
@@ -922,7 +915,7 @@ function PickedSide({
               size="xs"
               onClick={(event) =>
                 onOpenSheet(
-                  { view: "all", slug, name, ratio, ticked: unpriced },
+                  { view: "all", slug, name, ratio, toPrice: unpriced },
                   event.currentTarget,
                 )
               }

@@ -2,7 +2,6 @@ import type { Slot } from "../post-kind-text";
 
 export type SideDraft = {
   profileAddress: string | null;
-  /** null until typed, which `withCurrency` fills */
   currency: string | null;
   hideSerial: boolean;
   removeOnReceive: boolean;

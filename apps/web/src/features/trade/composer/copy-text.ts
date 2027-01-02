@@ -1,15 +1,10 @@
+import type { CopyIntoResult } from "@repo/api/schemas/list";
+
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
 
-export type CopyCounts = {
-  carried: number;
-  leftOut: number;
-  skipped: number;
-  /** missing from a server that does not count rules yet */
-  rules?: number;
-  unit: "copies" | "collections";
-};
+export type CopyCounts = Omit<CopyIntoResult, "sets" | "loosened">;
 
 function countText(n: number, one: () => string, many: (p: { count: string }) => string) {
   if (n === 0) return [];
@@ -30,7 +25,7 @@ function addedOf({ carried, rules = 0, unit }: CopyCounts) {
   return what.length > 0 ? joinList(what, "compact") : null;
 }
 
-// without a count of rules, collections alone can't tell that a want list would bring nothing
+// an older server sends no `rules`, so a want list (never `copies`) may still bring some
 const addsNothing = ({ carried, rules, unit }: CopyCounts) =>
   carried === 0 && (rules === 0 || (rules === undefined && unit === "copies"));
 

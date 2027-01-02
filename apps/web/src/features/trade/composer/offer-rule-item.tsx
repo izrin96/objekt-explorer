@@ -18,13 +18,13 @@ export function OfferRuleItem({
   open,
   remove,
   onChange,
-  holds,
+  speaksOfWants,
   line,
 }: {
   open: boolean;
   remove: OfferRuleRemove;
   onChange: (open: boolean) => void;
-  holds: boolean;
+  speaksOfWants: boolean;
   line: OfferRuleLine | null;
 }) {
   const lineId = useId();
@@ -79,7 +79,7 @@ export function OfferRuleItem({
   ) : (
     <div className="flex min-w-0 flex-col items-start gap-1.5">
       <p className="text-muted-foreground text-xs text-pretty">
-        {holds
+        {speaksOfWants
           ? m.trade_composer_offer_rule_want_only()
           : m.trade_composer_offer_rule_top_up_only()}
       </p>

@@ -434,7 +434,6 @@ export async function copyRulesTx(tx: Tx, sourceListId: number, targetListId: nu
   return insertRuleCopies(tx, rows, targetListId);
 }
 
-/** The source's rules the target does not already hold by definition, and how many it holds. */
 async function readRulesToCopy(read: Tx | typeof db, sourceListId: number, targetListId: number) {
   const source = await read
     .select(ruleColumns)

@@ -99,8 +99,7 @@ export function StackGrid({
   } | null>(null);
   const [opens, setOpens] = useState(0);
   const opener = useRef<HTMLElement | null>(null);
-  // a list that hides serials names no copy in its entries, so a ticked one it now holds is
-  // only told here
+  // a list that hides serials gives no token ids, so only `onList` tells that it holds a ticked copy
   const onList = (query.data?.pages ?? []).flatMap((page) =>
     page.items.flatMap((copy) => (copy.onList && ticked.has(copy.objektId) ? [copy.objektId] : [])),
   );

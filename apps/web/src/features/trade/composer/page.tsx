@@ -424,7 +424,7 @@ export function ComposerPage({
             offerRule={{
               open: offerRule.open,
               remove: offerRule.remove,
-              holds: offerRule.holds,
+              speaksOfWants: offerRule.speaksOfWants,
               line: offerRule.line,
               onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
             }}

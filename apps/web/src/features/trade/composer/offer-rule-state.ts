@@ -33,8 +33,7 @@ export function offerRuleStateOf({
   remove: OfferRuleRemove;
   standing: boolean | null;
   holdsPost: boolean;
-  /** what the item says under it, as held or as money only once removed */
-  holds: boolean;
+  speaksOfWants: boolean;
   line: OfferRuleLine | null;
 } {
   const pendingRemoval = takesSwaps && changed === false;
@@ -46,13 +45,13 @@ export function offerRuleStateOf({
       : takesSwaps && wants === "unread"
         ? "disabled"
         : "shown";
-  // a Buy post's owner pays, and an unread Wants is taken as held so no line changes once read
-  const holds = kind === "buy" || wants !== "empty";
+  // a Buy post's owner is the one who pays, so the money-only lines never fit it
+  const speaksOfWants = kind === "buy" || wants !== "empty";
   const line: OfferRuleLine | null =
     remove === "disabled"
       ? null
       : remove === "shown"
-        ? holds
+        ? speaksOfWants
           ? "off_want"
           : "not_only_money"
         : !open
@@ -60,5 +59,12 @@ export function offerRuleStateOf({
           : kind === "sell"
             ? "turn_off_swaps"
             : "needs_wants";
-  return { open, remove, standing, holdsPost: pendingRemoval && wants === "unread", holds, line };
+  return {
+    open,
+    remove,
+    standing,
+    holdsPost: pendingRemoval && wants === "unread",
+    speaksOfWants,
+    line,
+  };
 }

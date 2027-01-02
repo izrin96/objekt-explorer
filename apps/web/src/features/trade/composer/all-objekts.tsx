@@ -69,7 +69,7 @@ type Props = {
   ratio: RatioSide | null;
   follows: FollowedRatio;
   onAdd: () => void;
-  initialTicked?: readonly number[];
+  toPrice?: readonly number[];
 };
 
 export function AllObjektsSheet(props: Props) {
@@ -91,13 +91,13 @@ function AllObjektsBody({
   ratio,
   follows,
   onAdd,
-  initialTicked,
+  toPrice,
   stored,
 }: Props & { stored: StoredList | undefined }) {
   const entriesQuery = useQuery(listEntriesOptions(slug, []));
   const title = useRef<HTMLHeadingElement>(null);
   const change = useRef<HTMLButtonElement>(null);
-  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set(initialTicked));
+  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set(toPrice));
   const { bulkActions, dialogs, currency, takesSets } = useSideDialogs({
     slug,
     entries: entriesQuery.data ?? [],
@@ -211,8 +211,7 @@ function AllObjektsBody({
       },
     },
   ];
-  // opened by Set price, the phone bar leads with it: behind Change it is out of sight
-  const lead = initialTicked ? priceAction : null;
+  const lead = toPrice ? priceAction : null;
   const removeLabel = none
     ? m.trade_composer_all_remove_none()
     : m.trade_composer_all_remove({ count: formatCount(count) });
