@@ -4,9 +4,9 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 1. Server
 
-- [ ] 1.1 `packages/api`: export `dealFor`; `offer.mine` returns `deal` on each row, read once a page by `readDeals`, and sorts running trades into Needs you or In progress by it, Needs you by what ends soonest. Verify: unit tests for the sorting and its order as a pure function (an offer, each running state, two trades with one partner), and on the copy of the database every trade in Needs you is one whose conversation `needsYouSql` lists, and the reverse.
-- [ ] 1.2 `offer.mine` takes `history` (`all`, `trades`, `offers`; `all` when absent) and lists that kind alone, paging as before. Verify: on the copy, Trades and Offers together give the same rows as All for three accounts, across pages.
-- [ ] 1.3 Measure `offer.mine` before and after on the copy, for the account with the most history and one with running trades. Verify: times in this file.
+- [x] 1.1 `packages/api`: export `dealFor`; `offer.mine` returns `deal` on each row, read once a page by `readDeals`, and sorts running trades into Needs you or In progress by it, Needs you by what ends soonest. Verify: unit tests for the sorting and its order as a pure function (an offer, each running state, two trades with one partner), and on the copy of the database every trade in Needs you is one whose conversation `needsYouSql` lists, and the reverse.
+- [x] 1.2 `offer.mine` takes `history` (`all`, `trades`, `offers`; `all` when absent) and lists that kind alone, paging as before. Verify: on the copy, Trades and Offers together give the same rows as All for three accounts, across pages.
+- [x] 1.3 Measure `offer.mine` before and after on the copy, for the account with the most history and one with running trades. Verify: times in this file. Median of 15 reads on a laptop, two runs each, old then new: one with running trades 200 and 135 ms, then 179 and 161; the most history 310 and 150, then 160 and 157; a third account 126 and 126, then 155 and 128. The runs differ more among themselves than old from new.
 
 ## 2. My trades
 
