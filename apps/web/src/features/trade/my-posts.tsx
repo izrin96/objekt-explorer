@@ -34,7 +34,7 @@ import { useBumpPost, useCopyTradeLink, useTakeDownPost } from "./actions";
 import { useOpenComposer } from "./composer/use-open-composer";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { DeletePostDialog } from "./delete-post-dialog";
-import { type PostShown, postShown, summarizePosts } from "./my-posts-summary";
+import { type PostShown, postShown, startsShown, summarizePosts } from "./my-posts-summary";
 import { offerRuleOf, offerRuleText } from "./offer-rule";
 import { KIND_LABEL } from "./post-kind-text";
 import { postTime } from "./post-time";
@@ -102,7 +102,8 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
     reasonToast.current = toastManager.add({ type: "info", title: reason });
   };
 
-  const open = hydrated ? (saved ?? summary.shownByDefault) : summary.shownByDefault;
+  const start = startsShown(posts, drafts.length);
+  const open = hydrated ? (saved ?? start) : start;
 
   return (
     <section aria-labelledby="my-posts-title" className="flex flex-col gap-3">

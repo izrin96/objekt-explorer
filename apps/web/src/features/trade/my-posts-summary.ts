@@ -13,9 +13,16 @@ export function summarizePosts(posts: readonly PostState[]) {
   for (const post of posts) count[postShown(post)] += 1;
   return {
     ...count,
-    shownByDefault: count.idle > 0 || count.empty > 0,
     overall: (["hidden", "listed", "idle", "empty"] as const).find((shown) => count[shown] > 0)!,
   };
+}
+
+/** Whether Your posts starts shown, while this browser has no saved choice. */
+export function startsShown(posts: readonly PostState[], offTrade: number): boolean {
+  // with nothing on Trade there is only what is off it, so a first draft shows its Continue
+  if (posts.length === 0) return offTrade > 0;
+  const { idle, empty } = summarizePosts(posts);
+  return idle > 0 || empty > 0;
 }
 
 export function ownEmptyKind(posts: readonly PostState[]): "none" | "blocked" | "idle" | "empty" {

@@ -20,7 +20,8 @@
 
 ## 4. Your posts folds everything
 
-- [ ] 4.1 A tested function in `my-posts-summary.ts` decides whether Your posts starts shown. Tests: posts on Trade with and without one not on Trade, idle and empty as today, a trade block, nothing on Trade with and without some off it. Checks pass.
+- [x] 4.1 A tested function in `my-posts-summary.ts` decides whether Your posts starts shown. Tests: posts on Trade with and without one not on Trade, idle and empty as today, a trade block, nothing on Trade with and without some off it. Checks pass.
+  Done: `startsShown(posts, offTrade)`, with those cases in `my-posts-summary.test.ts`; Your posts starts by it.
 - [ ] 4.2 Not on Trade moves inside the fold, with its count on the row and on the "no posts" card, in en, ko and ja (`my-posts.tsx`, `messages/*.json`). Verify: each scenario of the two Your posts requirements in the spec; the row's line doesn't change after it first shows; the last item deleted takes the count away; Continue, Post again and Delete post work as before, up to the request; headings are in order; 320, 390 and 1280 px, dark and light, en, ko and ja. Checks pass.
 
 ## 5. Close
