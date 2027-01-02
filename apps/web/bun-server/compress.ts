@@ -49,7 +49,7 @@ export function compressResponse(req: Request, response: Response): Response {
 
   // an event stream has to reach the client event by event, so it stays on gzip, flushed per
   // chunk; so does SSR HTML, which streams as it renders and which brotli would hold back longer
-  const stream = mimeType === "text/event-stream";
+  const stream = mimeType === "text/event-stream" || mimeType === "text/html";
   const brotli = mimeType === "application/json" && accepts.includes("br");
   if (!brotli && !accepts.includes("gzip")) return response;
 

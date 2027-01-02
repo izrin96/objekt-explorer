@@ -34,7 +34,7 @@ import { useBumpPost, useCopyTradeLink, useTakeDownPost } from "./actions";
 import { useOpenComposer } from "./composer/use-open-composer";
 import { CopyLinkItem, ReasonItem } from "./copy-link-item";
 import { DeletePostDialog } from "./delete-post-dialog";
-import { type PostShown, postShown, summarizePosts } from "./my-posts-summary";
+import { type PostShown, postShown, startsShown, summarizePosts } from "./my-posts-summary";
 import { offerRuleOf, offerRuleText } from "./offer-rule";
 import { KIND_LABEL } from "./post-kind-text";
 import { postTime } from "./post-time";
@@ -45,7 +45,8 @@ type MyPostsProps = { onNew: () => void; onEdit: (slug: string) => void };
 
 export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const query = useQuery(myPostsOptions());
-  const drafts = useQuery(myDraftsOptions()).data ?? [];
+  const draftsQuery = useQuery(myDraftsOptions());
+  const drafts = draftsQuery.data ?? [];
   const bump = useBumpPost();
   const copyLink = useCopyTradeLink();
   const reasonToast = useRef<string | null>(null);
@@ -54,7 +55,9 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
   const hydrated = useHydrated();
   const now = query.dataUpdatedAt;
 
-  if (query.isPending) return <MyPostsSkeleton />;
+  // a retry of a failed read is pending again and must not bring the placeholder back
+  const draftsUnread = draftsQuery.isPending && !(hydrated && draftsQuery.isFetched);
+  if (query.isPending || draftsUnread) return <MyPostsSkeleton />;
   if (query.isError && !query.data) {
     return (
       <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-4 py-2.5 text-sm">
@@ -67,28 +70,46 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
     );
   }
   const posts = query.data;
+  const start = startsShown(posts, drafts.length);
+  const open = hydrated ? (saved ?? start) : start;
+  const onOpenChange = (next: boolean) => setSettings({ myPostsShown: next });
+  const offCount =
+    drafts.length > 0 ? (
+      <MetaItem>{m.trade_my_posts_off({ count: formatCount(drafts.length) })}</MetaItem>
+    ) : null;
   if (posts.length === 0) {
     return (
-      <div className="flex flex-col gap-3">
-        <section
-          aria-labelledby="my-posts-title"
-          className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3"
+      <section aria-labelledby="my-posts-title">
+        <Collapsible
+          open={open}
+          onOpenChange={onOpenChange}
+          className="bg-card rounded-lg border border-dashed"
         >
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 id="my-posts-title" className="text-sm font-medium">
-              {m.trade_my_posts_empty_title()}
-            </h2>
-            <p className="text-muted-foreground text-sm text-pretty">
-              {m.trade_my_posts_empty_hint()}
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 text-sm">
+                <h2 id="my-posts-title" className="font-medium">
+                  {m.trade_my_posts_empty_title()}
+                </h2>
+                {offCount}
+              </div>
+              <p className="text-muted-foreground text-sm text-pretty">
+                {m.trade_my_posts_empty_hint()}
+              </p>
+            </div>
+            <div className="flex items-center gap-1">
+              <Button size="sm" onClick={onNew}>
+                <PlusIcon />
+                {m.trade_new_post()}
+              </Button>
+              {drafts.length > 0 ? <ShowTrigger open={open} /> : null}
+            </div>
           </div>
-          <Button size="sm" onClick={onNew}>
-            <PlusIcon />
-            {m.trade_new_post()}
-          </Button>
-        </section>
-        <NotOnTrade items={drafts} />
-      </div>
+          <CollapsiblePanel>
+            <NotOnTrade items={drafts} />
+          </CollapsiblePanel>
+        </Collapsible>
+      </section>
     );
   }
   const summary = summarizePosts(posts);
@@ -102,15 +123,9 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
     reasonToast.current = toastManager.add({ type: "info", title: reason });
   };
 
-  const open = hydrated ? (saved ?? summary.shownByDefault) : summary.shownByDefault;
-
   return (
-    <section aria-labelledby="my-posts-title" className="flex flex-col gap-3">
-      <Collapsible
-        open={open}
-        onOpenChange={(next) => setSettings({ myPostsShown: next })}
-        className="bg-card rounded-lg border"
-      >
+    <section aria-labelledby="my-posts-title">
+      <Collapsible open={open} onOpenChange={onOpenChange} className="bg-card rounded-lg border">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex min-w-0 grow basis-64 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <h2 id="my-posts-title" className="text-muted-foreground font-medium">
@@ -131,6 +146,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
                 </Badge>
               </MetaItem>
             ) : null}
+            {offCount}
             {lastBumpAt ? (
               <MetaItem>
                 <time dateTime={lastBumpAt}>
@@ -174,13 +190,7 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
               <ArrowFatLineUpIcon />
               {m.trade_bump()}
             </ReasonButton>
-            <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group" />}>
-              {open ? m.trade_my_posts_hide() : m.trade_my_posts_show()}
-              <CaretDownIcon
-                aria-hidden
-                className="transition-transform group-data-panel-open:rotate-180"
-              />
-            </CollapsibleTrigger>
+            <ShowTrigger open={open} />
           </div>
         </div>
         <CollapsiblePanel>
@@ -199,10 +209,22 @@ export function MyPosts({ onNew, onEdit }: MyPostsProps) {
               />
             ))}
           </ul>
+          <NotOnTrade items={drafts} />
         </CollapsiblePanel>
       </Collapsible>
-      <NotOnTrade items={drafts} />
     </section>
+  );
+}
+
+function ShowTrigger({ open }: { open: boolean }) {
+  return (
+    <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group" />}>
+      {open ? m.trade_my_posts_hide() : m.trade_my_posts_show()}
+      <CaretDownIcon
+        aria-hidden
+        className="transition-transform group-data-panel-open:rotate-180"
+      />
+    </CollapsibleTrigger>
   );
 }
 
@@ -441,12 +463,12 @@ function NotOnTrade({ items }: { items: NotPosted[] }) {
     <section
       aria-labelledby="my-drafts-title"
       aria-describedby="my-drafts-hint"
-      className="bg-card rounded-lg border"
+      className="border-t"
     >
       <div className="flex flex-col gap-0.5 px-4 py-2.5">
-        <h2 id="my-drafts-title" className="text-muted-foreground text-sm font-medium">
+        <h3 id="my-drafts-title" className="text-muted-foreground text-sm font-medium">
           {m.trade_my_posts_not_on_trade()}
-        </h2>
+        </h3>
         <p id="my-drafts-hint" className="text-muted-foreground text-xs text-pretty">
           {follows
             ? m.trade_my_posts_not_on_trade_hint_follows()

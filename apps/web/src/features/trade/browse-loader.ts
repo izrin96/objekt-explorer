@@ -34,14 +34,14 @@ export async function loadBrowse({
     return;
   }
   const feed = queryClient.infiniteQuery({ ...options, staleTime: "static" }).catch(noop);
-  const mine =
-    user && surface === "browse"
-      ? queryClient.query({ ...myPostsOptions(), staleTime: "static" }).catch(noop)
-      : undefined;
-  const drafts =
-    user && surface === "browse"
-      ? queryClient.query({ ...myDraftsOptions(), staleTime: "static" }).catch(noop)
-      : undefined;
+  const streamsFeed = surface === "forYou";
+  if (streamsFeed) return;
+  const mine = user
+    ? queryClient.query({ ...myPostsOptions(), staleTime: "static" }).catch(noop)
+    : undefined;
+  const drafts = user
+    ? queryClient.query({ ...myDraftsOptions(), staleTime: "static" }).catch(noop)
+    : undefined;
   await awaitOnServer(Promise.all([feed, mine, drafts]));
 }
 

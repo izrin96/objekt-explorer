@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { ownEmptyKind, postShown, summarizePosts } from "./my-posts-summary";
+import { ownEmptyKind, postShown, startsShown, summarizePosts } from "./my-posts-summary";
 
 const listed = { listed: true, empty: false, tradeBlocked: false };
 const idle = { ...listed, listed: false };
@@ -33,21 +33,15 @@ describe("summarizePosts", () => {
       idle: 1,
       empty: 0,
       overall: "listed",
-      shownByDefault: true,
     });
   });
 
-  test("nothing idle or empty starts hidden", () => {
-    expect(summarizePosts([listed, listed])).toMatchObject({ listed: 2, shownByDefault: false });
-  });
-
-  test("a post with nothing left is counted apart and starts shown", () => {
+  test("a post with nothing left is counted apart", () => {
     expect(summarizePosts([listed, empty])).toMatchObject({
       listed: 1,
       idle: 0,
       empty: 1,
       overall: "listed",
-      shownByDefault: true,
     });
   });
 
@@ -64,8 +58,28 @@ describe("summarizePosts", () => {
       empty: 0,
       hidden: 3,
       overall: "hidden",
-      shownByDefault: false,
     });
+  });
+});
+
+describe("startsShown", () => {
+  test("listed posts start hidden, with or without one not on Trade", () => {
+    expect([startsShown([listed, listed], 0), startsShown([listed, listed], 1)]).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  test("an idle or empty post starts shown", () => {
+    expect([startsShown([listed, idle], 0), startsShown([listed, empty], 1)]).toEqual([true, true]);
+  });
+
+  test("a trade block alone starts hidden", () => {
+    expect(startsShown([blocked], 1)).toBe(false);
+  });
+
+  test("nothing on Trade starts shown only when something is off it", () => {
+    expect([startsShown([], 0), startsShown([], 3)]).toEqual([false, true]);
   });
 });
 

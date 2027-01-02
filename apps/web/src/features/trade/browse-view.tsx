@@ -4,7 +4,6 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-import { PendingStatus } from "@/components/router/pending";
 import { Button } from "@/components/ui/button";
 import { useArtistScopeNarrowed, useCosmoArtist } from "@/features/artist/use-cosmo-artist";
 import { useSelectedArtists } from "@/features/artist/use-selected-artists";
@@ -33,6 +32,7 @@ import {
 import { comparedList, scopeOf, tradeListsOf } from "./compare-rule";
 import { NEW_POST } from "./composer/link";
 import { useOpenComposer } from "./composer/use-open-composer";
+import { useCutFeed } from "./cut-feed";
 import { HiddenPartnersDialog } from "./hidden-partners-dialog";
 import { LoadError } from "./load-error";
 import { ComparedLine, MatchingControls } from "./matching-controls";
@@ -61,7 +61,12 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     () => toBrowseInput(search, artists, selected, surface, tradeLists),
     [search, artists, selected, surface, tradeLists],
   );
-  const query = useInfiniteQuery(peopleOptions(input));
+  const feedOptions = peopleOptions(input);
+  const query = useInfiniteQuery(feedOptions);
+  // the feed can arrive before the page hydrates, and the server drew none of it
+  const unsent = forYou && !hydrated;
+  const data = unsent ? undefined : query.data;
+  useCutFeed(feedOptions.queryKey, unsent);
   const sideCompare = useMemo(
     () => ({ list: input.list, mutual: input.match === "mutual" }),
     [input.list, input.match],
@@ -83,7 +88,9 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   const planLists = usePlanLists();
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [now, setNow] = useState(query.dataUpdatedAt);
-  if (!query.isPlaceholderData && query.dataUpdatedAt !== now) setNow(query.dataUpdatedAt);
+  if (query.data && !query.isPlaceholderData && query.dataUpdatedAt !== now) {
+    setNow(query.dataUpdatedAt);
+  }
 
   const go = (
     next: FeedSearch | ((prev: FeedSearch) => FeedSearch),
@@ -144,12 +151,12 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     : undefined;
   const people = useMemo(() => {
     const seen = new Set<string>();
-    return (query.data?.pages.flatMap((page) => page.people) ?? []).filter((person) => {
+    return (data?.pages.flatMap((page) => page.people) ?? []).filter((person) => {
       if (seen.has(person.userId)) return false;
       seen.add(person.userId);
       return true;
     });
-  }, [query.data]);
+  }, [data]);
   const rows = useMemo(() => {
     const out: FeedRow[] = [];
     let section: string | undefined;
@@ -162,15 +169,25 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   }, [people]);
   const collections = useMemo(
     () =>
-      Object.fromEntries(
-        (query.data?.pages ?? []).flatMap((page) => Object.entries(page.collections)),
-      ),
-    [query.data],
+      Object.fromEntries((data?.pages ?? []).flatMap((page) => Object.entries(page.collections))),
+    [data],
   );
   const { ref: virtualizerRef, cache: virtualizerCache } = useWindowVirtualizerRestore({
     count: rows.length,
     enabled: hydrated && rows.length > 0,
   });
+
+  const waiting = unsent || query.isPending;
+  const failed = query.isError && people.length === 0;
+  const empty = people.length === 0 && !query.hasNextPage;
+  const status =
+    waiting || query.isPlaceholderData
+      ? m.status_loading()
+      : failed
+        ? m.common_error_loading_data()
+        : empty
+          ? m.trade_browse_empty_title()
+          : null;
 
   return (
     <AddToListProvider>
@@ -197,6 +214,7 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
               urlType={search.type ?? "all"}
               list={search.list}
               tradeLists={tradeLists}
+              listReady={query.isSuccess && !query.isPlaceholderData}
               onChange={(patch) => {
                 const next = { ...search, match: mode, ...patch };
                 setSearch({
@@ -233,14 +251,16 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
         </p>
       )}
 
-      {query.isPending || (query.isPlaceholderData && people.length === 0) ? (
-        <>
-          <PendingStatus />
-          <BrowseFeedSkeleton />
-        </>
-      ) : query.isError && people.length === 0 ? (
+      {/* always here, since a screen reader may skip a status that arrives with its text, and
+          outside the list's busy region, which may hold back what is in it */}
+      <p role="status" className="sr-only">
+        {status}
+      </p>
+      {waiting || (query.isPlaceholderData && people.length === 0) ? (
+        <BrowseFeedSkeleton />
+      ) : failed ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} />
-      ) : people.length === 0 && !query.hasNextPage ? (
+      ) : empty ? (
         <BrowseEmpty
           search={search}
           forYou={forYou}
