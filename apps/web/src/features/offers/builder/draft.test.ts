@@ -11,7 +11,7 @@ import {
 } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
-import type { OfferPick } from "@/features/offers/pick";
+import { type OfferPick, reprintAskKey } from "@/features/offers/pick";
 import { takeOut, takeOutAll } from "@/features/offers/quantity";
 import { partnerSet } from "@/features/offers/set-fixture";
 import { picksOfSet } from "@/features/offers/set-picks";
@@ -28,6 +28,7 @@ import {
   pickEstimated,
   pickFlags,
   pickProblem,
+  pickReprint,
   refusalOutdated,
   resolveAsks,
   resolveGetAsks,
@@ -432,6 +433,60 @@ describe("resolveGetAsks", () => {
       [theirs("rs", { reserved: true }), theirs("nt", { transferable: false }), theirs("ok")],
     );
     expect(keysOf(shown)).toEqual(["ok"]);
+  });
+
+  describe("an original and a reprint on one list", () => {
+    const original = theirs("o12");
+    const reprint = theirs("r1270", { reprint: true });
+    const fromRs = getAsk({ key: reprintAskKey(SLUG), askedReprint: true });
+
+    test("an RS tile asks for the reprint, listed first or not", () => {
+      expect(keysOf(resolveGetAsks([fromRs], [original, reprint]))).toEqual(["r1270"]);
+      expect(keysOf(resolveGetAsks([fromRs], [reprint, original]))).toEqual(["r1270"]);
+    });
+
+    test("a tile with no RS asks for the original first, else the reprint", () => {
+      expect(keysOf(resolveGetAsks([getAsk()], [reprint, original]))).toEqual(["o12"]);
+      const taken = theirs("o12", { reserved: true });
+      expect(keysOf(resolveGetAsks([getAsk()], [reprint, taken]))).toEqual(["r1270"]);
+    });
+
+    test("with its reprint in a trade, the RS tile shows that copy blocked, not the original", () => {
+      const taken = theirs("r1270", { reprint: true, reserved: true });
+      const [shown] = resolveGetAsks([fromRs], [original, taken]);
+      expect(shown).toMatchObject({ key: "r1270", reprint: true, replaces: fromRs.key });
+      expect(shown!.flags?.reserved).toBe(true);
+    });
+
+    test("with its reprint in a trade, the RS tile takes no set that holds only an original", () => {
+      const taken = theirs("r1270", { reprint: true, reserved: true });
+      const originals = partnerSet(7, [`${SLUG}:o12`, "other:x1"], { listSlug: LIST });
+      expect(keysOf(resolveGetAsks([fromRs], [taken], undefined, [originals]))).toEqual(["r1270"]);
+      const sets = new Map([[7, originals]]);
+      const ctx = { get: [fromRs], live: liveOf(original), nameOf: () => "", their: { items: [] } };
+      expect(pickProblem("get", fromRs, { ...ctx, sets })).toBe(m.offer_flag_not_listed());
+    });
+
+    test("with no reprint left, the ask stays and can't be sent as any serial", () => {
+      const any = theirs(null, { hidden: 0, bySerial: false, copies: 1 });
+      const [shown] = resolveGetAsks([fromRs], [any, original]);
+      expect(shown).toEqual(fromRs);
+      const ctx = {
+        get: [fromRs],
+        live: liveOf(any, original),
+        nameOf: () => "",
+        their: { items: [any, original] },
+      };
+      expect(pickProblem("get", shown!, ctx)).toBe(m.offer_flag_not_listed());
+      expect(pickReprint(shown!, ctx.live)).toBe(true);
+    });
+
+    test("a list that hides serials keeps the ask as any copy", () => {
+      const hidden = theirs(null, { hidden: 2, copies: 2, reprint: true });
+      const shown = resolveGetAsks([fromRs], [hidden]);
+      expect(shown).toEqual([getAsk({ replaces: fromRs.key })]);
+      expect(takeOut([fromRs], shown[0]!)).toEqual([]);
+    });
   });
 
   test("a copy on another of their lists is ignored", () => {

@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { type AddList, addObjektsRequest, addSourceOf } from "./add-objekts-request";
+import {
+  type AddList,
+  addObjektsRequest,
+  addSourceOf,
+  withoutHeld,
+  afterAdd,
+  heldKeys,
+} from "./add-objekts-request";
 
 const noPrice = { price: null, isQyop: false, note: "" };
 const have: AddList = { slug: "spares", listType: "have", isProfileBind: true };
@@ -93,5 +100,60 @@ describe("addObjektsRequest", () => {
 
   test("a list with no source sends nothing", () => {
     expect(addObjektsRequest({ ...have, isProfileBind: false }, ["101"], noPrice)).toBeNull();
+  });
+});
+
+describe("withoutHeld", () => {
+  const ticked = new Map([
+    ["101", "a copy"],
+    ["102", "another"],
+    ["atom01-101z", "a collection"],
+  ]);
+
+  test("drops the copies the side holds, by token id", () => {
+    expect([...withoutHeld(ticked, ["101", "atom01-102z"]).keys()]).toEqual(["102", "atom01-101z"]);
+  });
+
+  test("drops the collections the side holds, by slug", () => {
+    expect([...withoutHeld(ticked, ["atom01-101z"]).keys()]).toEqual(["101", "102"]);
+  });
+
+  test("keeps every tick on a side that holds none of them", () => {
+    expect(withoutHeld(ticked, []).size).toBe(3);
+  });
+});
+
+describe("heldKeys", () => {
+  test("tells a copy by its token id, never by the entry's row id", () => {
+    const entry = { id: "7", tokenId: "101", slug: "atom01-102z" };
+    expect(heldKeys([entry])).toEqual(["101", "atom01-102z"]);
+  });
+
+  test("a collection entry, or a hidden copy, gives its slug alone", () => {
+    const entry = { id: "7", slug: "atom01-101z" };
+    expect(heldKeys([entry])).toEqual(["atom01-101z"]);
+  });
+});
+
+describe("afterAdd", () => {
+  const price = { price: 5, isQyop: false, note: "n" };
+  const kept = {
+    price,
+    ticked: new Map([
+      ["101", "sent"],
+      ["102", "ticked while adding"],
+    ]),
+  };
+
+  test("drops only what was sent, and keeps the price for the rest", () => {
+    const left = afterAdd(kept, ["101"]);
+    expect([...left.ticked.keys()]).toEqual(["102"]);
+    expect(left.price).toEqual(price);
+  });
+
+  test("with no tick left, the price and note go too", () => {
+    const left = afterAdd(kept, ["101", "102"]);
+    expect(left.ticked.size).toBe(0);
+    expect(left.price).toEqual({ price: null, isQyop: false, note: "" });
   });
 });

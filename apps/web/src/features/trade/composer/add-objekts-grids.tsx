@@ -3,7 +3,7 @@ import type { CandidateCursor } from "@repo/api/schemas/common/cursor";
 import { reprintField } from "@repo/lib/reprint";
 import type { IndexedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
@@ -34,6 +34,7 @@ import { retryUnlessRefused } from "@/lib/orpc-error";
 import { m } from "@/paraglide/messages";
 import { useSettings } from "@/stores/settings";
 
+import { withoutHeld } from "./add-objekts-request";
 import { type CopyStack, type StackCopy, applyStack, stacksOf, tileOf } from "./copy-stacks";
 import { BlockText, CopySerial, StackDialog } from "./stack-dialog";
 import { blockText, labelOf, lineText, serialText } from "./stack-text";
@@ -98,6 +99,13 @@ export function StackGrid({
   } | null>(null);
   const [opens, setOpens] = useState(0);
   const opener = useRef<HTMLElement | null>(null);
+  // a list that hides serials gives no token ids, so only `onList` tells that it holds a ticked copy
+  const onList = (query.data?.pages ?? []).flatMap((page) =>
+    page.items.flatMap((copy) => (copy.onList && ticked.has(copy.objektId) ? [copy.objektId] : [])),
+  );
+  useEffect(() => {
+    if (onList.length > 0) onApply((current) => withoutHeld(current, onList));
+  });
 
   if (query.isPending) return <CardGridSkeleton />;
   const pages = query.data?.pages ?? [];

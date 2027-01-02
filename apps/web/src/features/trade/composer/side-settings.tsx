@@ -75,8 +75,11 @@ function StartedSideFields({ role, slug }: { role: Slot; slug: string }) {
   const { data: stored } = useQuery(listFindOptions(slug, true));
   const edit = useEditList();
   if (!stored) return null;
-  const save = (patch: Partial<SideDraft>) =>
-    edit.mutate(toEditInput(slug, { ...toDraft(stored), ...patch }, stored.ratio ?? null));
+  const save = (patch: Partial<SideDraft>) => {
+    const current = toDraft(stored);
+    const next = { ...current, ...patch, currency: patch.currency ?? current.currency };
+    edit.mutate(toEditInput(slug, next, stored.ratio ?? null));
+  };
   return (
     <SideFields
       role={role}
@@ -132,7 +135,7 @@ function SideFields({
         <CurrencyRow
           id={`${id}-currency`}
           key={value.started ? value.currency : "draft"}
-          value={value.currency}
+          value={value.currency ?? ""}
           live={!value.started}
           disabled={pending}
           onChange={(currency) => onChange({ currency })}

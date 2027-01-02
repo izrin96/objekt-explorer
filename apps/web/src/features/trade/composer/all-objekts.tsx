@@ -69,6 +69,7 @@ type Props = {
   ratio: RatioSide | null;
   follows: FollowedRatio;
   onAdd: () => void;
+  toPrice?: readonly number[];
 };
 
 export function AllObjektsSheet(props: Props) {
@@ -90,12 +91,13 @@ function AllObjektsBody({
   ratio,
   follows,
   onAdd,
+  toPrice,
   stored,
 }: Props & { stored: StoredList | undefined }) {
   const entriesQuery = useQuery(listEntriesOptions(slug, []));
   const title = useRef<HTMLHeadingElement>(null);
   const change = useRef<HTMLButtonElement>(null);
-  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set());
+  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set(toPrice));
   const { bulkActions, dialogs, currency, takesSets } = useSideDialogs({
     slug,
     entries: entriesQuery.data ?? [],
@@ -161,6 +163,10 @@ function AllObjektsBody({
     icon: ReactNode,
     act: (objekts: typeof selected, from: HTMLElement | null) => void,
   ): Action => ({ label, icon, run: (from) => act(selected, from) });
+  const priceAction: Action | null =
+    price && takes.priceOrRatio
+      ? setAction(m.filter_set_price(), <CurrencyDollarIcon />, price)
+      : null;
   const actions: Action[] = [
     ...(setRatio && takes.priceOrRatio
       ? [
@@ -189,15 +195,7 @@ function AllObjektsBody({
           },
         ]
       : []),
-    ...(price && takes.priceOrRatio
-      ? [
-          {
-            label: m.filter_set_price(),
-            icon: <CurrencyDollarIcon />,
-            run: (from: HTMLElement | null) => price(selected, from),
-          },
-        ]
-      : []),
+    ...(priceAction ? [priceAction] : []),
     ...(setNote ? [setAction(m.note_set(), <NoteIcon />, setNote)] : []),
     ...(takes.group ? [setAction(m.list_set_make(), <StackIcon />, bulkActions.make)] : []),
     ...(takes.edit ? [setAction(m.list_set_edit(), <PencilSimpleIcon />, bulkActions.edit)] : []),
@@ -213,6 +211,7 @@ function AllObjektsBody({
       },
     },
   ];
+  const lead = toPrice ? priceAction : null;
   const removeLabel = none
     ? m.trade_composer_all_remove_none()
     : m.trade_composer_all_remove({ count: formatCount(count) });
@@ -351,7 +350,12 @@ function AllObjektsBody({
           <div className="flex min-w-0 items-center gap-2 border-t pt-3 md:hidden">
             <Popover>
               <PopoverTrigger
-                render={<Button variant="outline" className="min-w-26 shrink-0 tabular-nums" />}
+                render={
+                  <Button
+                    variant="outline"
+                    className={cn("shrink-0 tabular-nums", !lead && "min-w-26")}
+                  />
+                }
               >
                 <CardsThreeIcon aria-hidden />
                 <span className="sr-only">{m.trade_composer_add_ticked()}</span>
@@ -364,33 +368,53 @@ function AllObjektsBody({
                 </div>
               </PopoverPopup>
             </Popover>
+            {lead ? (
+              <Button
+                variant="outline"
+                className="min-w-0 flex-1"
+                disabled={none}
+                onClick={(event) => lead.run(event.currentTarget)}
+              >
+                <span className="truncate">{lead.label}</span>
+              </Button>
+            ) : null}
             <Menu>
               <MenuTrigger
                 ref={change}
                 disabled={none}
-                render={<Button variant="outline" className="min-w-0 flex-1" />}
+                aria-label={lead ? m.trade_composer_all_change() : undefined}
+                render={
+                  <Button
+                    variant="outline"
+                    size={lead ? "icon" : "default"}
+                    className={lead ? undefined : "min-w-0 flex-1"}
+                  />
+                }
               >
                 <DotsThreeIcon weight="bold" />
-                <span className="truncate">{m.trade_composer_all_change()}</span>
+                {lead ? null : <span className="truncate">{m.trade_composer_all_change()}</span>}
               </MenuTrigger>
               <MenuPopup side="top" align="end" className="min-w-44">
-                {actions.map((action) => (
-                  <MenuItem key={action.label} onClick={() => action.run(change.current)}>
-                    {action.icon}
-                    {action.label}
-                  </MenuItem>
-                ))}
+                {actions
+                  .filter((action) => action !== lead)
+                  .map((action) => (
+                    <MenuItem key={action.label} onClick={() => action.run(change.current)}>
+                      {action.icon}
+                      {action.label}
+                    </MenuItem>
+                  ))}
               </MenuPopup>
             </Menu>
             <Button
               variant="destructive-outline"
-              className="min-w-0 flex-1"
+              size={lead ? "icon" : "default"}
+              className={lead ? undefined : "min-w-0 flex-1"}
               disabled={none}
               aria-label={removeLabel}
               onClick={(event) => remove(selected, event.currentTarget)}
             >
               <TrashIcon />
-              <span className="truncate">{m.trade_composer_all_remove_none()}</span>
+              {lead ? null : <span className="truncate">{m.trade_composer_all_remove_none()}</span>}
             </Button>
           </div>
         </div>

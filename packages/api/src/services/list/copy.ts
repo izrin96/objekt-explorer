@@ -36,7 +36,7 @@ import { assertProfileOwned } from "../profile";
 import { type PreparedList, writeList } from "./create";
 import { ownedCopiesOf, readCollections, readHandAdded } from "./entries";
 import { lockList } from "./lock";
-import { copyRulesIntoTx, copyRulesTx } from "./rules";
+import { copyRulesIntoTx, copyRulesTx, countRulesToCopy } from "./rules";
 import { countHeldSets, fetchSetRows, writeSets } from "./sets";
 import { dropCovered } from "./wants";
 
@@ -191,7 +191,8 @@ export async function writeCopy(
  * target holding copies), `skipped` the rows the target already had.
  */
 export async function planCopyInto(target: List, source: List, userId: string) {
-  const [plan, held] = await Promise.all([
+  const takesRules = target.listType === "want" && source.listType === "want";
+  const [plan, held, rules] = await Promise.all([
     planCopy(
       source,
       {
@@ -202,6 +203,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
       userId,
     ),
     readHandAdded(db, target.id),
+    takesRules ? countRulesToCopy(source.id, target.id) : 0,
   ]);
 
   const { rows, skipped, overLimit = 0 } = withoutHeld(plan.rows, held, target.listType);
@@ -215,7 +217,7 @@ export async function planCopyInto(target: List, source: List, userId: string) {
   return {
     rows,
     sourceSets,
-    counts: { carried, leftOut: plan.leftOut + overLimit, skipped, unit: plan.unit },
+    counts: { carried, rules, leftOut: plan.leftOut + overLimit, skipped, unit: plan.unit },
     setCounts: countSets(rows, sourceSets, room),
   };
 }

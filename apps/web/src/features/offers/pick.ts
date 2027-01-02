@@ -17,6 +17,7 @@ export type OfferPick = {
   serialEstimated?: boolean;
   reprint?: true;
   undecided?: true;
+  askedReprint?: true;
   listSlug: string | null;
   flags: Pick<CandidateItem, "transferable" | "reserved" | "inOpenOffer" | "copies"> | null;
   kept?: boolean;
@@ -30,6 +31,8 @@ export type OfferPick = {
 };
 
 export const anyKey = (collectionSlug: string) => `any:${collectionSlug}`;
+
+export const reprintAskKey = (collectionSlug: string) => `reprint:${collectionSlug}`;
 
 export const pickKey = (item: Pick<CandidateItem, "collectionSlug" | "objektId">) =>
   item.objektId ?? anyKey(item.collectionSlug);

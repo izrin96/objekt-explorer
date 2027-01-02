@@ -5,20 +5,29 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
-import type { OfferRuleRemove } from "./offer-rule-state";
+import type { OfferRuleLine, OfferRuleRemove } from "./offer-rule-state";
+
+const LINES = {
+  needs_wants: m.trade_composer_offer_rule_needs_wants,
+  turn_off_swaps: m.trade_composer_offer_rule_turn_off_swaps,
+  off_want: m.trade_composer_offer_rule_also_off_want,
+  not_only_money: m.trade_composer_offer_rule_also_money,
+} satisfies Record<OfferRuleLine, () => string>;
 
 export function OfferRuleItem({
   open,
   remove,
   onChange,
-  holds,
+  speaksOfWants,
+  line,
 }: {
   open: boolean;
   remove: OfferRuleRemove;
   onChange: (open: boolean) => void;
-  holds: boolean;
+  speaksOfWants: boolean;
+  line: OfferRuleLine | null;
 }) {
-  const needsWantsId = useId();
+  const lineId = useId();
   const itemRef = useRef<HTMLDivElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -29,13 +38,15 @@ export function OfferRuleItem({
     else itemRef.current?.focus();
   };
 
+  const text = line === null ? null : LINES[line]();
+
   return open ? (
     <div
       ref={itemRef}
       role="group"
       tabIndex={-1}
       aria-label={m.trade_offer_rule_open()}
-      aria-describedby={remove === "none" ? needsWantsId : undefined}
+      aria-describedby={text ? lineId : undefined}
       className="focus-visible:ring-ring flex min-w-0 flex-col items-start gap-1.5 rounded-md outline-none focus-visible:ring-2"
     >
       <div className="flex max-w-full min-w-0 items-center gap-1">
@@ -50,6 +61,7 @@ export function OfferRuleItem({
             size="icon-xs"
             className="shrink-0"
             disabled={remove === "disabled"}
+            aria-describedby={text ? lineId : undefined}
             aria-label={m.trade_composer_offer_rule_remove()}
             title={m.trade_composer_offer_rule_remove()}
             onClick={() => set(false)}
@@ -58,16 +70,16 @@ export function OfferRuleItem({
           </Button>
         )}
       </div>
-      {remove === "none" ? (
-        <p id={needsWantsId} className="text-muted-foreground text-xs text-pretty">
-          {m.trade_composer_offer_rule_needs_wants()}
+      {text ? (
+        <p id={lineId} className="text-muted-foreground text-xs text-pretty">
+          {text}
         </p>
       ) : null}
     </div>
   ) : (
     <div className="flex min-w-0 flex-col items-start gap-1.5">
       <p className="text-muted-foreground text-xs text-pretty">
-        {holds
+        {speaksOfWants
           ? m.trade_composer_offer_rule_want_only()
           : m.trade_composer_offer_rule_top_up_only()}
       </p>

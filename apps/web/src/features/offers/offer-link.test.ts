@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import type { OfferView } from "@repo/api/schemas/offer";
 import { fromPartial } from "@total-typescript/shoehorn";
 
+import { parseSearch, stringifySearch } from "@/features/filters/search-params";
+
 import { counterRequest } from "./counter-request";
 import {
   backPath,
@@ -15,13 +17,13 @@ import {
   withoutLists,
   type OfferStart,
 } from "./offer-link";
-import { anyKey } from "./pick";
+import { anyKey, reprintAskKey } from "./pick";
 
 const partner = { userId: "u-rin", name: "rin.trades" };
 
 function roundTrip(start: OfferStart) {
   const link = offerLink(start);
-  const search = offerSearchSchema.parse(link.search);
+  const search = offerSearchSchema.parse(parseSearch(stringifySearch(link.search)));
   return { link, search, request: requestOf(search, partner) };
 }
 
@@ -177,6 +179,25 @@ describe("offerLink and requestOf", () => {
         flags: null,
       },
     ]);
+  });
+
+  test("an RS tile's link asks for a reprint", () => {
+    const { link, request } = roundTrip({
+      handle: "rin.trades",
+      to: { list: "spares001" },
+      startList: "spares001",
+      ask: {
+        collectionSlug: "artms-seoyeon-204z",
+        objektId: null,
+        serial: null,
+        reprint: true,
+      },
+    });
+    expect(link.search).toMatchObject({ ask: "artms-seoyeon-204z", reprint: true });
+    expect(request.prefill?.get?.[0]).toMatchObject({
+      key: reprintAskKey("artms-seoyeon-204z"),
+      askedReprint: true,
+    });
   });
 
   test("a set's link names one of its objekts and the set", () => {

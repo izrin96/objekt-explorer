@@ -26,6 +26,7 @@ import { currentUserOptions } from "@/features/user/queries";
 import { formatCount } from "@/lib/number";
 import { joinList } from "@/lib/text";
 import { m } from "@/paraglide/messages";
+import { useSettings } from "@/stores/settings";
 
 import { useDropSide, useSavePost, useTakeDownPost } from "../actions";
 import { type Choice, postInput, startedDrops, withoutGone } from "../composer-choice";
@@ -48,7 +49,14 @@ import {
   typedAfterCopy,
 } from "./ratio-line";
 import { ComposerSettings, PostButton } from "./settings";
-import { EMPTY_SIDES, type SideDrafts, startBlock, startSideInput, withSlugOf } from "./side-draft";
+import {
+  EMPTY_SIDES,
+  type SideDrafts,
+  startBlock,
+  startSideInput,
+  withCurrency,
+  withSlugOf,
+} from "./side-draft";
 
 export function ComposerPage({
   start,
@@ -87,6 +95,7 @@ export function ComposerPage({
   const descriptionList = lists.find((list) => list.slug === descriptionSlug);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [drafts, setDrafts] = useState<SideDrafts>(EMPTY_SIDES);
+  const preferredCurrency = useSettings((s) => s.currency);
   const [typed, setTyped] = useState<string | null>(null);
   const lead = useQuery(listFindOptions(descriptionSlug ?? "", descriptionList?.postOnly === true));
   const description = typed ?? lead.data?.description ?? "";
@@ -155,6 +164,7 @@ export function ComposerPage({
       : [side.role === "want" ? wants : wantsOf(side.slug, offeredEntries.data?.length, 0)],
   );
   const offerRule = offerRuleStateOf({
+    kind,
     takesSwaps: kind !== null && keepsPair(kind, choice.alsoSwap),
     wants,
     stored: storedOpen,
@@ -226,12 +236,16 @@ export function ComposerPage({
     goTo(returnAfter(from, start.replaces, anchor));
   };
 
+  const filled = {
+    ...drafts,
+    sale: withCurrency(drafts.sale, ownLists, preferredCurrency),
+  };
   const sideStart: SideStart = {
-    block: (role) => startBlock(role, drafts[role], profiles),
+    block: (role) => startBlock(role, filled[role], profiles),
     input: (role, settings) =>
       startSideInput(
         role,
-        { ...drafts[role], ...settings },
+        { ...filled[role], ...settings },
         profiles,
         { kind: kind ?? "swap", alsoPay: choice.alsoPay, alsoSwap: choice.alsoSwap },
         m.trade_draft_list_name(),
@@ -388,7 +402,7 @@ export function ComposerPage({
           onChoice={change}
           request={request}
           plan={plan}
-          drafts={drafts}
+          drafts={filled}
           onDraft={(role, patch) =>
             setDrafts((prev) => ({ ...prev, [role]: { ...prev[role], ...patch } }))
           }
@@ -410,7 +424,8 @@ export function ComposerPage({
             offerRule={{
               open: offerRule.open,
               remove: offerRule.remove,
-              holds: wants === "held",
+              speaksOfWants: offerRule.speaksOfWants,
+              line: offerRule.line,
               onChange: (open) => setChangedOpen(open === storedOpen ? null : open),
             }}
             ratio={{

@@ -83,7 +83,7 @@ import { refetchStaleList } from "./queries";
 import { RatioChip } from "./ratio-chip";
 import { groupRatio, ratioSideOf, ratioTargets } from "./ratio-text";
 import { RemoveFromListDialog } from "./remove-from-list-dialog";
-import { RemoveUntransferable } from "./remove-untransferable";
+import { RemoveLeftOut } from "./remove-left-out";
 import { useListRules } from "./rules/queries";
 import { RulesStrip } from "./rules/rules-strip";
 import { SetCountDialog } from "./set-count-dialog";
@@ -619,7 +619,7 @@ function ListEntries() {
         <CompareBanner compare={compare} targetName={compareName} onClear={clearCompare} />
       ) : null}
 
-      <RemoveUntransferable
+      <RemoveLeftOut
         objekts={untransferable}
         slug={list.slug}
         finalFocus={() => document.getElementById(LIST_TITLE_ID)}

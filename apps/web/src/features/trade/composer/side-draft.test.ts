@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { EMPTY_SIDE, sideProfile, startBlock, startSideInput, withSlugOf } from "./side-draft";
+import {
+  EMPTY_SIDE,
+  sideProfile,
+  startBlock,
+  startSideInput,
+  withCurrency,
+  withSlugOf,
+} from "./side-draft";
 
 const PROFILES = [{ address: "0xaaa" }, { address: "0xbbb" }];
 
@@ -9,6 +16,28 @@ describe("sideProfile", () => {
     expect(sideProfile(EMPTY_SIDE, PROFILES)).toBe("0xaaa");
     expect(sideProfile({ ...EMPTY_SIDE, profileAddress: "0xbbb" }, PROFILES)).toBe("0xbbb");
     expect(sideProfile(EMPTY_SIDE, [])).toBeNull();
+  });
+});
+
+describe("withCurrency", () => {
+  const lists = [
+    { listType: "have", currency: null },
+    { listType: "sale", currency: "MYR" },
+    { listType: "sale", currency: "KRW" },
+  ];
+
+  test("nothing typed takes the newest sale list's", () => {
+    expect(withCurrency(EMPTY_SIDE, lists, "EUR").currency).toBe("MYR");
+  });
+
+  test("with no sale list, the one in Settings", () => {
+    expect(withCurrency(EMPTY_SIDE, [lists[0]!], "EUR").currency).toBe("EUR");
+  });
+
+  test("an emptied field stays empty, and blocks the side", () => {
+    const emptied = withCurrency({ ...EMPTY_SIDE, currency: "" }, lists, "EUR");
+    expect(emptied.currency).toBe("");
+    expect(startBlock("sale", emptied, PROFILES)).toBe("needs_currency");
   });
 });
 
