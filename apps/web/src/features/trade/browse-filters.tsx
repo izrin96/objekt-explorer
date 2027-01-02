@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 
 import { useSelectedArtists } from "@/features/artist/use-selected-artists";
 import { ActiveChips } from "@/features/filters/active-chips";
@@ -12,6 +12,7 @@ import { ResetButton } from "@/features/filters/reset-button";
 import { type ActiveChip, useActiveChips } from "@/features/filters/use-active-chips";
 import { useCanonicalFilters, useSetFacet, useSetFilters } from "@/features/filters/use-filters";
 import { VersionFilter } from "@/features/filters/version-filter";
+import { focusIfLost } from "@/lib/a11y";
 import { m } from "@/paraglide/messages";
 
 import type { FeedSearch } from "./browse-search";
@@ -59,7 +60,17 @@ export function BrowseFilters({
   useDeclaredFacets("inline", declaredKeys);
   useFacetParity();
 
-  const nothingToReset = !filtering;
+  const row = useRef<HTMLDivElement>(null);
+  const resetPressed = useRef(false);
+  // the press removes the button, so focus can only move once it has gone
+  useEffect(() => {
+    if (filtering || !resetPressed.current) return;
+    resetPressed.current = false;
+    focusIfLost(() =>
+      // the Filters button is first, and hidden from `md` up
+      [...row.current!.querySelectorAll("button")].find((el) => el.getClientRects().length > 0),
+    );
+  }, [filtering]);
 
   const slugChip: ActiveChip[] =
     search.slug && slugName
@@ -77,7 +88,7 @@ export function BrowseFilters({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div ref={row} className="flex flex-wrap items-center gap-2">
         <FilterSheet
           facets={facets}
           groups={groups}
@@ -85,7 +96,7 @@ export function BrowseFilters({
           onChange={setFacet}
           extras={extras}
           onReset={onReset}
-          resetDisabled={nothingToReset}
+          resetDisabled={!filtering}
         />
         <FacetControls
           surface="inline"
@@ -102,7 +113,15 @@ export function BrowseFilters({
             {matching}
           </>
         ) : null}
-        <ResetButton onReset={onReset} disabled={nothingToReset} />
+        {filtering ? (
+          <ResetButton
+            disabled={false}
+            onReset={() => {
+              resetPressed.current = true;
+              onReset();
+            }}
+          />
+        ) : null}
       </div>
 
       {comparedLine}

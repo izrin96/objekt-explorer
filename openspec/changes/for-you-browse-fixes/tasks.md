@@ -10,7 +10,8 @@
 ## 2. The controls keep still
 
 - [ ] 2.1 The Can swap number is read once the list for the current choice is there, in a place held for two digits (`matching-controls.tsx`, `browse-view.tsx`); say why it waits in `docs/trade.md`. Verify: with a cold cache the count starts after the list ends; the list's first row keeps its position when the number arrives, at 1280 and 390 px in en, ko and ja, with no filter and with one; another list in Compare with holds the place again; a failed count shows no number. Checks pass.
-- [ ] 2.2 Reset filter is left out of the filter row on Browse and For you while there is nothing to reset, and focus moves to the row's first control when a press takes it away (`browse-filters.tsx`). Verify: one line at 1280 px in en on For you with a two-digit count; `?match=mutual&list=` shows no Reset; Enter on Reset moves focus, at 390 and 1280 px; the sheet's Reset and the one on Objekts and Activity are unchanged. Checks pass.
+- [x] 2.2 Reset filter is left out of the filter row on Browse and For you while there is nothing to reset, and focus moves to the row's first control when a press takes it away (`browse-filters.tsx`). Verify: one line at 1280 px in en on For you with a two-digit count; `?match=mutual&list=` shows no Reset; Enter on Reset moves focus, at 390 and 1280 px; the sheet's Reset and the one on Objekts and Activity are unchanged. Checks pass.
+  Done: at 1280 px the row is one line with a count of 53 in en and ko, two in ja with or without the count (its labels are longer). No Reset on Browse, For you or `?match=mutual&list=spares`; a member brings it last, at 1280 px on a second line. Enter on it focuses Artist at 1280 px and Filters at 390 px. The sheet's Reset stays, greyed, as do Objekts' and Activity's.
 
 ## 3. A change says it is loading
 
