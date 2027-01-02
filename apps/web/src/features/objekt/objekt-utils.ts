@@ -13,6 +13,7 @@ const seasonShortNames: Record<string, string> = {
   summer: "Su",
   autumn: "A",
   winter: "W",
+  cool: "Co",
 };
 
 function makeCollectionTags(objekt: ValidObjekt) {

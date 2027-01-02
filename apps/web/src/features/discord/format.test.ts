@@ -50,6 +50,10 @@ describe("collection text", () => {
     expect(run([objekt("Kaede", "Cool27", "101Z", "idntt")])).toBe("Kaede 🧊27 101Z");
   });
 
+  test("an idntt season without an emoji is written in full", () => {
+    expect(run([objekt("Kaede", "Warm27", "101Z", "idntt")])).toBe("Kaede Warm27 101Z");
+  });
+
   test("hideType drops the last character of the number", () => {
     expect(run([objekt("SeoYeon", "Atom01", "101Z")], { hideType: true })).toBe("SeoYeon A101");
   });

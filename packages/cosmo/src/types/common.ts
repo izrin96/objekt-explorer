@@ -39,9 +39,6 @@ export type ValidCustomSort = (typeof validCustomSorts)[number];
 export const validSortDirection = ["desc", "asc"] as const;
 export type ValidSortDirection = (typeof validSortDirection)[number];
 
-export const validFourSeason = ["Winter", "Spring", "Summer", "Autumn"] as const;
-export type ValidFourSeason = (typeof validFourSeason)[number];
-
 export const validEdition = [1, 2, 3] as const;
 export type ValidEdition = (typeof validEdition)[number];
 

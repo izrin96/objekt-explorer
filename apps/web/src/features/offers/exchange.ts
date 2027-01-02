@@ -75,7 +75,11 @@ export function findMatches(leg: Leg, find: string, collections: Collections) {
   if (text === "") return true;
   const collection = collections[leg.collectionSlug];
   const haystack = collection
-    ? [collection.member, collection.collectionNo, getCollectionShortNo(collection)]
+    ? [
+        collection.member,
+        getCollectionShortNo(collection),
+        `${collection.season} ${collection.collectionNo}`,
+      ]
     : [leg.collectionSlug];
   return haystack.some((value) => value.toLowerCase().includes(text));
 }

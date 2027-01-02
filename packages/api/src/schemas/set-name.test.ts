@@ -153,8 +153,11 @@ describe("compareSetSlugs", () => {
       "spring25-ian-101z",
       "summer25-ian-101z",
       "autumn25-ian-101z",
-      "winter25-ian-101z",
+      "winter26-ian-101z",
       "spring26-ian-101z",
+      "autumn26-ian-101z",
+      "cool27-ian-101z",
+      "spring27-ian-101z",
     ]);
   });
 });

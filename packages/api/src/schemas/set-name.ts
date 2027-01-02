@@ -7,7 +7,8 @@ export type SetNameParts = {
 
 const SLUG = /^([^-]+)-(.+)-(\d+)([^-]*)$/;
 const SEASON = /^(\D+)(\d+)$/;
-const YEAR_ORDER = ["spring", "summer", "autumn", "winter"];
+// A season not listed here sorts first in its year, as Cool27 did: list one that starts later.
+const YEAR_ORDER = ["winter", "spring", "summer", "autumn"];
 const NAMED_RUNS = 2;
 
 function parseSlug(slug: string) {

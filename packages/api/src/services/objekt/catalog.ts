@@ -1,8 +1,8 @@
-import type { ValidArtist, ValidFourSeason } from "@repo/cosmo/types/common";
-import { validArtists, validFourSeason } from "@repo/cosmo/types/common";
+import type { ValidArtist } from "@repo/cosmo/types/common";
+import { validArtists } from "@repo/cosmo/types/common";
 import { indexer } from "@repo/db/indexer";
 import { collections, objekts } from "@repo/db/indexer/schema";
-import { asc, count, countDistinct, eq, inArray } from "drizzle-orm";
+import { asc, count, countDistinct, eq, inArray, min } from "drizzle-orm";
 
 import { getStaleCache } from "../redis";
 
@@ -23,56 +23,17 @@ async function fetchUniqueCollections() {
 }
 
 async function fetchSeasonMap() {
-  const result = await indexer
-    .selectDistinct({
-      artist: collections.artist,
-      season: collections.season,
-    })
-    .from(collections);
+  const oldestFirst = await indexer
+    .select({ artist: collections.artist, season: collections.season })
+    .from(collections)
+    .groupBy(collections.artist, collections.season)
+    .orderBy(asc(min(collections.createdAt)));
 
-  const seasonArtistMap = new Map<ValidArtist, string[]>();
-  for (const artist of validArtists) {
-    const items = result.filter((a) => a.artist === artist.toLowerCase());
-    for (const item of items) {
-      const artistMap = seasonArtistMap.get(artist);
-      if (!artistMap) {
-        seasonArtistMap.set(artist, [item.season]);
-      } else {
-        artistMap.push(item.season);
-      }
-    }
-  }
-
-  return Array.from(seasonArtistMap.entries()).map(([artistId, seasons]) => {
-    seasons.sort((a, b) => {
-      const matchA = a.match(/^([a-zA-Z]+)(\d+)$/);
-      const matchB = b.match(/^([a-zA-Z]+)(\d+)$/);
-
-      if (!matchA || !matchB) {
-        return a.localeCompare(b);
-      }
-
-      const [, prefixA = "", numA = ""] = matchA;
-      const [, prefixB = "", numB = ""] = matchB;
-
-      const numCompare = parseInt(numA) - parseInt(numB);
-      if (numCompare !== 0) {
-        return numCompare;
-      }
-
-      if (artistId === "idntt") {
-        const seasonIndexA = validFourSeason.indexOf(prefixA as ValidFourSeason);
-        const seasonIndexB = validFourSeason.indexOf(prefixB as ValidFourSeason);
-        return seasonIndexA - seasonIndexB;
-      }
-
-      return prefixA.localeCompare(prefixB);
-    });
-
-    return {
-      artistId,
-      seasons,
-    };
+  return validArtists.flatMap((artistId) => {
+    const seasons = oldestFirst
+      .filter((a) => a.artist === artistId.toLowerCase())
+      .map((a) => a.season);
+    return seasons.length > 0 ? [{ artistId, seasons }] : [];
   });
 }
 
