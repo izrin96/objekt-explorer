@@ -107,28 +107,27 @@ describe("removeText", () => {
 });
 
 describe("droppedText", () => {
-  const haseul = { collectionSlug: "haseul-302z", list: KEEPERS };
   const removed = m.offer_still_wanted_removed({ list: "keepers" });
   const lowered = m.offer_still_wanted_lowered({ list: "keepers" });
 
   test("a collection no longer on the list is removed", () => {
-    check(droppedText(haseul, { removed: 3, left: [] })).toBe(removed);
+    check(droppedText("keepers", { removed: 3, left: [] })).toBe(removed);
   });
 
   test("a collection still on the list has a lower count", () => {
-    check(droppedText(haseul, { removed: 1, left: ["haseul-302z"] })).toBe(lowered);
+    check(droppedText("keepers", { removed: 1, left: ["haseul-302z"] })).toBe(lowered);
   });
 
   test("any line of the box still held reads lowered, whichever was pressed", () => {
     const result = { removed: 2, left: ["heejin-301z"] };
-    check(droppedText(haseul, result)).toBe(lowered);
+    check(droppedText("keepers", result)).toBe(lowered);
   });
 
   test("a server before `left` took every copy off", () => {
-    check(droppedText(haseul, { removed: 3 })).toBe(removed);
+    check(droppedText("keepers", { removed: 3 })).toBe(removed);
   });
 
   test("nothing changed says nothing", () => {
-    expect(droppedText(haseul, { removed: 0, left: ["haseul-302z"] })).toBeNull();
+    expect(droppedText("keepers", { removed: 0, left: ["haseul-302z"] })).toBeNull();
   });
 });

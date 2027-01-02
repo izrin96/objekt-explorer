@@ -15,7 +15,6 @@ type TradeMenuItem = {
   reason: string | null;
 };
 
-/** Whether Ask to cancel is offered, by the menu and the stuck card: `later` after a decline. */
 export function askCancelState(
   trade: Pick<Trade, "status" | "canCancel" | "cancelRequest" | "cancelAskOpensAt">,
 ) {

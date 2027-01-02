@@ -12,9 +12,7 @@ const searchSchema = z.object({ history: z.enum(MINE_HISTORIES).optional().catch
 
 export const Route = createFileRoute("/(container)/trade/mine/")({
   validateSearch: searchSchema,
-  loader: async ({ context: { queryClient }, location, cause }) => {
-    // a new choice under History keeps the page up: the view reads it itself
-    if (cause === "stay") return;
+  loader: async ({ context: { queryClient }, location }) => {
     const { history = "all" } = searchSchema.parse(location.search);
     await queryClient.infiniteQuery({ ...mineOptions(history), staleTime: "static" }).catch(noop);
   },

@@ -44,7 +44,6 @@ test("each state stands in one group", () => {
 test("Needs you lists what ends soonest first", () => {
   const groups = mineGroups([
     offer(1, "waitingYou", "2026-11-03T00:00:00Z"),
-    // ends 14 days after it was accepted: Nov 10 and Nov 2
     trade(2, "yourTurn", "2026-10-27T00:00:00Z"),
     trade(3, "yourTurn", "2026-10-19T00:00:00Z"),
   ]);

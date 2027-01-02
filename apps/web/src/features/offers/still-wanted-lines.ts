@@ -64,9 +64,8 @@ export function removeText({ count = 1 }: WantedOn) {
     : m.offer_still_wanted_remove();
 }
 
-/** `left` holds the collections still on the list, which `always` can lower across a whole box. */
 export function droppedText(
-  { list: { name: list } }: StillWantedLine,
+  list: string,
   { removed, left }: { removed: number; left?: readonly string[] },
 ) {
   if (removed === 0) return null;

@@ -153,7 +153,6 @@ export function MyTradesView({ history }: { history: MineHistory }) {
             size="sm"
             className="self-start"
             onClick={() => {
-              // this button goes with the empty line
               chips.current?.querySelector("button")?.focus();
               pick("all");
             }}
@@ -195,7 +194,6 @@ function HistoryChips({
     <ToggleGroupPrimitive
       ref={ref}
       value={[history]}
-      // pressing the active chip again would empty the group; one choice is always picked
       onValueChange={([next]: MineHistory[]) => {
         if (next) onPick(next);
       }}
@@ -318,7 +316,6 @@ function MineRowLink({
   );
 }
 
-/** A server from before `deal` sends none: the row keeps its status. */
 function RowChip({ row, now }: { row: MineRow; now: number }) {
   const className =
     "h-auto min-h-5.5 min-w-0 shrink text-balance whitespace-normal [word-break:auto-phrase] sm:min-h-4.5";
