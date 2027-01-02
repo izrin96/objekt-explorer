@@ -22,5 +22,5 @@ Each task ends with lint, typecheck and build passing for the packages it touche
 
 ## 4. Finish
 
-- [ ] 4.1 A before and after page for the owner: My trades and the trade page, at 1280 and 390 px.
-- [ ] 4.2 `bun run check` passes; `apps/web/docs/offers.md` names the shared rule if a later change could break it, or this task states that no doc changed.
+- [x] 4.1 A before and after page for the owner: My trades and the trade page, at 1280 and 390 px.
+- [x] 4.2 `bun run check` passes; `apps/web/docs/offers.md` names the shared rule if a later change could break it, or this task states that no doc changed. Verified: `bun run check` passes; `apps/web/docs/offers.md` names the rule.

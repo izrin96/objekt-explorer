@@ -75,6 +75,5 @@ export function rowText(
 /** A My trades row's chip: the Inbox's words, with no count of verified objekts beside the ring. */
 export function mineChipText(deal: Deal, now: number) {
   const { words, trailing } = rowText(deal, now);
-  const counted = deal.state === "theirTurn" || deal.state === "stuck" || deal.dontSend;
-  return trailing && !counted ? `${words} · ${trailing}` : words;
+  return trailing && trailing !== dealProgress(deal) ? `${words} · ${trailing}` : words;
 }

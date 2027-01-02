@@ -147,6 +147,7 @@ function TradeDetail({ trade, collections }: { trade: Trade; collections: Collec
   const exchangeRef = useRef<HTMLElement>(null);
   const exchangeHeading = useRef<HTMLHeadingElement>(null);
   const selectedHeading = useRef<HTMLHeadingElement>(null);
+  const cardHeading = useRef<HTMLHeadingElement>(null);
   const pickedTile = useRef<HTMLElement | null>(null);
   const wide = useMediaQuery("(min-width: 64rem)");
   const ended = trade.status !== "in_progress";
@@ -217,6 +218,7 @@ function TradeDetail({ trade, collections }: { trade: Trade; collections: Collec
             onReport={safety.openReport}
             onAskCancel={() => setAskOpen(true)}
             onShowNeeds={showNeeds}
+            headingRef={cardHeading}
           />
           <TradeExchange
             ref={exchangeRef}
@@ -283,7 +285,13 @@ function TradeDetail({ trade, collections }: { trade: Trade; collections: Collec
         open={cancelOpen}
         onOpenChange={setCancelOpen}
       />
-      <AskCancel trade={trade} open={askOpen} onOpenChange={setAskOpen} />
+      <AskCancel
+        trade={trade}
+        open={askOpen}
+        onOpenChange={setAskOpen}
+        // once asked, the button that opened this is gone from the card
+        finalFocus={() => (trade.cancelRequest ? cardHeading.current : true)}
+      />
       <SelectedSheet
         {...selectedProps}
         leg={selected}

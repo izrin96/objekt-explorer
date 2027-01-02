@@ -28,6 +28,9 @@ export function stillWantedLines(legs: WantedLeg[]): StillWantedLine[] {
 
 export type StillWantedBox = { slug: string; name: string; lines: StillWantedLine[] };
 
+// by code unit: a locale's order can differ between the server and the browser
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function stillWantedBoxes(legs: WantedLeg[]): StillWantedBox[] {
   const boxes = new Map<string, StillWantedBox>();
   for (const line of stillWantedLines(legs)) {
@@ -37,7 +40,7 @@ export function stillWantedBoxes(legs: WantedLeg[]): StillWantedBox[] {
     boxes.set(slug, box);
   }
   // the legs' order would move a box once its first line goes
-  return [...boxes.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...boxes.values()].sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug));
 }
 
 export function wantedObjektName(objektName: string, { version }: WantedOn) {
@@ -61,13 +64,13 @@ export function removeText({ count = 1 }: WantedOn) {
     : m.offer_still_wanted_remove();
 }
 
-/** `always` takes the list's other lines too, and `left` can name one of those. */
+/** `left` holds the collections still on the list, which `always` can lower across a whole box. */
 export function droppedText(
-  { collectionSlug, list: { name: list } }: StillWantedLine,
+  { list: { name: list } }: StillWantedLine,
   { removed, left }: { removed: number; left?: readonly string[] },
 ) {
   if (removed === 0) return null;
-  return left?.includes(collectionSlug)
+  return left?.length
     ? m.offer_still_wanted_lowered({ list })
     : m.offer_still_wanted_removed({ list });
 }

@@ -78,16 +78,18 @@ export function AskCancel({
   trade,
   open,
   onOpenChange,
+  finalFocus,
 }: {
   trade: Trade;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  finalFocus: () => HTMLElement | true | null;
 }) {
   const actions = useOfferActions(trade.conversationId, () => "");
   const name = trade.partner.identity.name;
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogPopup>
+      <AlertDialogPopup finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>
             {m.offer_cancel_ask_title({ name, trade: tradeNo(trade.id) })}

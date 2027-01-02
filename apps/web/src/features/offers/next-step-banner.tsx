@@ -13,7 +13,7 @@ import {
 import type { TradeView as Trade } from "@repo/api/schemas/offer";
 import { truncateAddress } from "@repo/lib/address";
 import { useHydrated } from "@tanstack/react-router";
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 
 import { rich } from "@/components/shared/rich-message";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,6 @@ const ICONS: Record<NextStep["kind"], Icon> = {
   theirTurn: ClockIcon,
 };
 
-/** Beside the icon, and under it on the narrowest phones. */
 export const CARD_COLUMN = "col-start-2 max-[20.375rem]:col-span-2 max-[20.375rem]:col-start-1";
 
 type View = {
@@ -83,6 +82,7 @@ export function NextStepBanner({
   onReport,
   onAskCancel,
   onShowNeeds,
+  headingRef,
 }: {
   trade: Trade;
   step: NextStep;
@@ -93,6 +93,7 @@ export function NextStepBanner({
   onReport: () => void;
   onAskCancel: () => void;
   onShowNeeds: () => void;
+  headingRef: Ref<HTMLHeadingElement>;
 }) {
   const hydrated = useHydrated();
   const now = useMinuteClock();
@@ -297,7 +298,6 @@ export function NextStepBanner({
         TONE_EDGE[tone],
       )}
     >
-      {/* Below sm the deadline is a line under the chip; from sm, a column at the end */}
       <div
         className={cn(
           "grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_auto_1fr] gap-x-4 p-4 sm:grid-rows-[auto_1fr] sm:p-5",
@@ -331,7 +331,7 @@ export function NextStepBanner({
               {deadline.value}
             </span>
             {deadline.note ? (
-              <span className="text-muted-foreground sm:ms-auto sm:max-w-52 sm:text-xs">
+              <span className="text-muted-foreground max-sm:before:content-['·_'] sm:ms-auto sm:max-w-52 sm:text-xs">
                 {deadline.note}
               </span>
             ) : null}
@@ -340,7 +340,9 @@ export function NextStepBanner({
         <div className={cn(CARD_COLUMN, "mt-1.5 flex min-w-0 flex-col gap-1.5")}>
           <h1
             id={titleId}
-            className="text-lg leading-snug font-semibold text-pretty wrap-anywhere sm:text-xl"
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-lg leading-snug font-semibold text-pretty wrap-anywhere outline-none sm:text-xl"
           >
             {view.title}
           </h1>

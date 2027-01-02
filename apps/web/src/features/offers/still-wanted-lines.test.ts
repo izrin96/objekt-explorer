@@ -55,6 +55,17 @@ describe("stillWantedBoxes", () => {
     ]);
   });
 
+  test("boxes stand by the name's code units, then the slug, in every locale", () => {
+    const wantedOn = [
+      { slug: "b", name: "same" },
+      { slug: "c", name: "a" },
+      { slug: "a", name: "same" },
+      { slug: "d", name: "Z" },
+    ];
+    const boxes = stillWantedBoxes([{ collectionSlug: "x", wantedOn }]);
+    expect(boxes.map((box) => box.slug)).toEqual(["d", "c", "a", "b"]);
+  });
+
   test("two versions of one objekt are two lines of one box", () => {
     const wantedOn = [
       { ...KEEPERS, version: "original" as const },
@@ -108,11 +119,9 @@ describe("droppedText", () => {
     check(droppedText(haseul, { removed: 1, left: ["haseul-302z"] })).toBe(lowered);
   });
 
-  test("Always on two lines speaks of the one pressed", () => {
-    const heejin = { collectionSlug: "heejin-301z", list: KEEPERS };
+  test("any line of the box still held reads lowered, whichever was pressed", () => {
     const result = { removed: 2, left: ["heejin-301z"] };
-    check(droppedText(haseul, result)).toBe(removed);
-    check(droppedText(heejin, result)).toBe(lowered);
+    check(droppedText(haseul, result)).toBe(lowered);
   });
 
   test("a server before `left` took every copy off", () => {

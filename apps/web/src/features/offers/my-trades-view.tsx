@@ -87,6 +87,13 @@ export function MyTradesView({ history }: { history: MineHistory }) {
     );
   }
 
+  const emptyText =
+    none && history !== "all"
+      ? history === "trades"
+        ? m.offer_history_no_trades()
+        : m.offer_history_no_offers()
+      : null;
+
   const pick = (next: MineHistory) =>
     void navigate({
       to: "/trade/mine",
@@ -127,26 +134,32 @@ export function MyTradesView({ history }: { history: MineHistory }) {
         {failed ? (
           <div role="alert" className="flex flex-col items-start gap-2">
             <p className="text-muted-foreground text-sm">{m.common_error_loading_data()}</p>
-            <RetryButton onClick={() => void query.refetch()} />
+            <RetryButton
+              onClick={() => {
+                // this button goes while the rows are read again
+                chips.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+                void query.refetch();
+              }}
+            />
           </div>
         ) : null}
-        {none && history !== "all" ? (
-          <div className="flex flex-col items-start gap-2">
-            <p role="status" className="text-muted-foreground text-sm">
-              {history === "trades" ? m.offer_history_no_trades() : m.offer_history_no_offers()}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                // this button goes with the empty line
-                chips.current?.querySelector("button")?.focus();
-                pick("all");
-              }}
-            >
-              {m.offer_exchange_show_all()}
-            </Button>
-          </div>
+        {/* always mounted, so a screen reader hears the text arrive */}
+        <p role="status" className={emptyText ? "text-muted-foreground text-sm" : "sr-only"}>
+          {emptyText}
+        </p>
+        {emptyText ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={() => {
+              // this button goes with the empty line
+              chips.current?.querySelector("button")?.focus();
+              pick("all");
+            }}
+          >
+            {m.offer_exchange_show_all()}
+          </Button>
         ) : null}
       </MineSection>
       <InfiniteSentinel
@@ -307,7 +320,7 @@ function MineRowLink({
 
 /** A server from before `deal` sends none: the row keeps its status. */
 function RowChip({ row, now }: { row: MineRow; now: number }) {
-  const className = "h-auto min-h-5.5 min-w-0 shrink whitespace-normal sm:min-h-4.5";
+  const className = "h-auto min-h-5.5 min-w-0 shrink text-balance whitespace-normal sm:min-h-4.5";
   if (row.deal) {
     return (
       <StatusBadge tone={dealTone(row.deal)} className={className}>
