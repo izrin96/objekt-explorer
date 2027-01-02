@@ -62,7 +62,7 @@ export function RemoveFromListDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {description ?? m.list_manage_objekt_remove_description()}
-            {description === undefined && objekts.length > 1 ? (
+            {objekts.length > 1 ? (
               <span className="text-foreground mt-2 block font-medium">
                 {m.objekt_count_multiple({ count: formatCount(objekts.length) })}
               </span>

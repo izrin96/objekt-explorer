@@ -3092,7 +3092,7 @@
   "trade_composer_copy_leaves_out": "제외: {count}",
   "trade_composer_copy_already": "이미 있음: {count}",
   "trade_composer_copied_added": "복사했습니다. 추가: {what}",
-  "trade_composer_copied_nothing": "복사했습니다. 추가된 것이 없습니다",
+  "trade_composer_copied_nothing": "추가된 것이 없습니다",
   "trade_composer_copied": "복사했습니다",
   "trade_composer_copied_left_out": "제외: {count}",
   "trade_composer_copied_already": "이미 있음: {count}",

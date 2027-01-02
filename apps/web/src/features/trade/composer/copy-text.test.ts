@@ -35,7 +35,7 @@ describe("copyDoneText", () => {
     expect(copyDoneText({ ...none, rules: 1, leftOut: 2 })).toBe(
       "Copied. Added: 1 rule · Left out: 2",
     );
-    expect(copyDoneText({ ...none, skipped: 1 })).toBe("Copied. Nothing added · Already there: 1");
+    expect(copyDoneText({ ...none, skipped: 1 })).toBe("Nothing added · Already there: 1");
     expect(copyDoneText({ ...none, rules: undefined })).toBe("Copied");
   });
 });

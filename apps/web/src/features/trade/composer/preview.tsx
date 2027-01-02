@@ -166,11 +166,12 @@ export function ComposerPreview({
   const copyOpener = useRef<HTMLElement | null>(null);
   const copyFinalFocus = () => {
     if (copyOpener.current?.isConnected) return copyOpener.current;
-    return (
+    const find = (control: "copy" | "tile") =>
       section.current?.querySelector<HTMLElement>(
-        `[data-add-tile="${CSS.escape(copyInto.slug ?? "")}"]`,
-      ) ?? null
-    );
+        `[data-add-${control}="${CSS.escape(copyInto.slug ?? "")}"]`,
+      );
+    // copied as the side started: its button is the started side's by now
+    return find("copy") ?? find("tile") ?? null;
   };
   const openCopyInto = (slug: string, from: HTMLElement | null) => {
     copyOpener.current = from;
@@ -585,7 +586,11 @@ function EmptySideButtons({
         {m.trade_composer_all_add()}
       </Button>
       {onCopy ? (
-        <Button {...starts("copy")} onClick={(event) => onCopy(event.currentTarget)}>
+        <Button
+          {...starts("copy")}
+          data-add-copy={slug}
+          onClick={(event) => onCopy(event.currentTarget)}
+        >
           <CopyIcon />
           {m.trade_composer_copy_into()}
         </Button>
@@ -930,7 +935,7 @@ function PickedSide({
           objekts={unowned}
           slug={slug}
           finalFocus={() => addTile.current}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
           icon={UNSHOWN_ICON}
           text={
             unowned.length === total
@@ -966,7 +971,7 @@ function PickedSide({
           objekts={untransferable}
           slug={slug}
           finalFocus={() => addTile.current}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
           {...(untransferableLeftOut &&
             !noneForMixedReasons && {
               icon: UNSHOWN_ICON,

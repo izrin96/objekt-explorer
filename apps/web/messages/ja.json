@@ -3092,7 +3092,7 @@
   "trade_composer_copy_leaves_out": "除外: {count}",
   "trade_composer_copy_already": "すでにあり: {count}",
   "trade_composer_copied_added": "コピーしました。追加: {what}",
-  "trade_composer_copied_nothing": "コピーしました。追加はありません",
+  "trade_composer_copied_nothing": "追加はありません",
   "trade_composer_copied": "コピーしました",
   "trade_composer_copied_left_out": "除外: {count}",
   "trade_composer_copied_already": "すでにあり: {count}",

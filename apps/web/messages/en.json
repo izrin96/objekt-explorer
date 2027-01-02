@@ -3092,7 +3092,7 @@
   "trade_composer_copy_leaves_out": "Leaves out {count}",
   "trade_composer_copy_already": "Already there {count}",
   "trade_composer_copied_added": "Copied. Added: {what}",
-  "trade_composer_copied_nothing": "Copied. Nothing added",
+  "trade_composer_copied_nothing": "Nothing added",
   "trade_composer_copied": "Copied",
   "trade_composer_copied_left_out": "Left out: {count}",
   "trade_composer_copied_already": "Already there: {count}",

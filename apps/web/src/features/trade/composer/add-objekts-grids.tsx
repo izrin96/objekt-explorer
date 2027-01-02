@@ -3,7 +3,7 @@ import type { CandidateCursor } from "@repo/api/schemas/common/cursor";
 import { reprintField } from "@repo/lib/reprint";
 import type { IndexedObjekt, ValidObjekt } from "@repo/lib/types/objekt";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useRef, useState, useEffect } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { FadeScrollArea } from "@/components/shared/fade-scroll-area";
