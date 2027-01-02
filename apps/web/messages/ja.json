@@ -2519,7 +2519,7 @@
   "offer_deadline_left": "残り{left}",
   "offer_deadline_paused": "一時停止中",
   "offer_deadline_was": "当初は{date}",
-  "offer_deadline_rate_note": "それまで変更できます",
+  "offer_deadline_rate_note": "それまで変更可",
   "offer_send_to": "送付先",
   "offer_send_in_cosmo": "Cosmoの{name}",
   "offer_send_or": "または{name}",

@@ -320,7 +320,8 @@ function MineRowLink({
 
 /** A server from before `deal` sends none: the row keeps its status. */
 function RowChip({ row, now }: { row: MineRow; now: number }) {
-  const className = "h-auto min-h-5.5 min-w-0 shrink text-balance whitespace-normal sm:min-h-4.5";
+  const className =
+    "h-auto min-h-5.5 min-w-0 shrink text-balance whitespace-normal [word-break:auto-phrase] sm:min-h-4.5";
   if (row.deal) {
     return (
       <StatusBadge tone={dealTone(row.deal)} className={className}>
