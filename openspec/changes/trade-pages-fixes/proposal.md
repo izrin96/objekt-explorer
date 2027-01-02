@@ -45,6 +45,7 @@ None.
 
 - `web-trade-offers`: My trades' groups, chips and History.
 - `web-verified-trades`: the deadline on a phone, the want-list box, and the card of a trade whose objekt can't be sent.
+- `web-trade-browse`: the words for the count on the My trades tab, which stays the same.
 - `web-chat`: the Inbox stays as it is; its spec no longer says that My trades lists a set of its own.
 
 ## Impact

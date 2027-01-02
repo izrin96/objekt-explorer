@@ -52,7 +52,8 @@ function historyEntry(row: HistoryRow): MineEntry {
       };
 }
 
-const GROUP_LIMIT = 100;
+const OFFERS_LIMIT = 200;
+const TRADES_LIMIT = 100;
 
 /** Open offers waiting on `me` to answer. */
 export const needsYouWhere = (me: string) =>
@@ -72,7 +73,11 @@ async function fetchProgress(tradeIds: number[]): Promise<Map<number, Progress>>
 }
 
 /** Needs you, Waiting on them and In progress on the first page; History paged by `cursor`. */
-export async function fetchMine(me: string, kinds: MineHistory, cursor: HistoryCursor | undefined) {
+export async function fetchMine(
+  me: string,
+  history: MineHistory,
+  cursor: HistoryCursor | undefined,
+) {
   const now = new Date();
   const groupsQuery = cursor
     ? null
@@ -85,7 +90,7 @@ export async function fetchMine(me: string, kinds: MineHistory, cursor: HistoryC
           .from(offer)
           .where(openOffersWhere(offersOf(me)))
           .orderBy(desc(offer.createdAt))
-          .limit(GROUP_LIMIT * 2),
+          .limit(OFFERS_LIMIT),
         db
           .select({
             id: trade.id,
@@ -95,7 +100,7 @@ export async function fetchMine(me: string, kinds: MineHistory, cursor: HistoryC
           .from(trade)
           .where(inProgressWhere(me))
           .orderBy(desc(trade.acceptedAt))
-          .limit(GROUP_LIMIT),
+          .limit(TRADES_LIMIT),
       ]);
 
   const endedOffers = sql`
@@ -109,23 +114,23 @@ export async function fetchMine(me: string, kinds: MineHistory, cursor: HistoryC
           OR (o.status = 'open' AND o.expires_at <= now()))`;
   const endedTrades = sql`
       SELECT 'trade' AS kind, t.id, t.offer_id, t.status, t.cancel_reason,
-        coalesce(t.ended_at, t.accepted_at)::text AS at
+        coalesce(t.endedat, t.accepted_at)::text AS at
       FROM trade t
       WHERE (t.user_a = ${me} OR t.user_b = ${me}) AND t.status <> 'in_progress'`;
-  const ended = {
+  const endedSql = {
     all: sql`${endedOffers} UNION ALL ${endedTrades}`,
     offers: endedOffers,
     trades: endedTrades,
-  }[kinds];
-  const history = await db.execute<HistoryRow>(sql`
-    SELECT * FROM (${ended}) h
+  }[history];
+  const ended = await db.execute<HistoryRow>(sql`
+    SELECT * FROM (${endedSql}) h
     ${cursor ? sql`WHERE (h.at::timestamptz, h.kind, h.id) < (${cursor.at}::timestamptz, ${cursor.kind}, ${cursor.id})` : sql``}
     ORDER BY h.at::timestamptz DESC, h.kind DESC, h.id DESC
     LIMIT ${HISTORY_PAGE_SIZE + 1}
   `);
 
   const groups = groupsQuery ? await groupsQuery : null;
-  const historyPage = history.rows.slice(0, HISTORY_PAGE_SIZE).map(historyEntry);
+  const historyPage = ended.rows.slice(0, HISTORY_PAGE_SIZE).map(historyEntry);
   const openOffers: MineEntry[] = (groups?.[0] ?? []).map((o) => ({
     kind: "offer",
     id: o.id,
@@ -192,7 +197,7 @@ export async function fetchMine(me: string, kinds: MineHistory, cursor: HistoryC
     ];
   };
 
-  const last = history.rows.length > HISTORY_PAGE_SIZE ? historyPage.at(-1) : undefined;
+  const last = ended.rows.length > HISTORY_PAGE_SIZE ? historyPage.at(-1) : undefined;
   return {
     groups: groups ? mineGroups(open.flatMap(toRow)) : null,
     history: {

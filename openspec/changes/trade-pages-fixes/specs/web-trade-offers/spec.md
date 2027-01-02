@@ -48,7 +48,7 @@ The chip of an open offer, of a running trade, and of an ended trade the user ca
 - **THEN** its chip reads "Waiting for you · 3 hours left"
 
 ### Requirement: Narrowing History
-History SHALL offer All, Trades and Offers above its rows, one picked at a time, All at first. Trades SHALL list ended trades only, and Offers ended offers only, in the same order and with the same paging. The choice SHALL live in the address (`history`), so that going back from a trade keeps it, and SHALL change History alone: the groups above it stay as they are while the rows are read. A choice with no row SHALL say so and offer Show all. With no history at all, the choice SHALL not show.
+History SHALL offer All, Trades and Offers above its rows, one picked at a time, All at first. Trades SHALL list ended trades only, and Offers ended offers only, in the same order and with the same paging. The choice SHALL live in the address (`history`), so that going back from a trade keeps it, and SHALL change History alone: the groups above it stay as they are while the rows are read. A choice with no row SHALL say so and offer Show all. While All is picked and there is no history at all, the choice SHALL not show.
 
 #### Scenario: Only trades
 - **WHEN** the user has 400 ended offers and 150 ended trades, and picks Trades
