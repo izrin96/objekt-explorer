@@ -62,6 +62,9 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     [search, artists, selected, surface, tradeLists],
   );
   const query = useInfiniteQuery(peopleOptions(input));
+  // the feed can arrive before the page hydrates, and the server drew none of it
+  const unsent = forYou && !hydrated;
+  const data = unsent ? undefined : query.data;
   const sideCompare = useMemo(
     () => ({ list: input.list, mutual: input.match === "mutual" }),
     [input.list, input.match],
@@ -144,12 +147,12 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
     : undefined;
   const people = useMemo(() => {
     const seen = new Set<string>();
-    return (query.data?.pages.flatMap((page) => page.people) ?? []).filter((person) => {
+    return (data?.pages.flatMap((page) => page.people) ?? []).filter((person) => {
       if (seen.has(person.userId)) return false;
       seen.add(person.userId);
       return true;
     });
-  }, [query.data]);
+  }, [data]);
   const rows = useMemo(() => {
     const out: FeedRow[] = [];
     let section: string | undefined;
@@ -162,10 +165,8 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   }, [people]);
   const collections = useMemo(
     () =>
-      Object.fromEntries(
-        (query.data?.pages ?? []).flatMap((page) => Object.entries(page.collections)),
-      ),
-    [query.data],
+      Object.fromEntries((data?.pages ?? []).flatMap((page) => Object.entries(page.collections))),
+    [data],
   );
   const { ref: virtualizerRef, cache: virtualizerCache } = useWindowVirtualizerRestore({
     count: rows.length,
@@ -233,7 +234,7 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
         </p>
       )}
 
-      {query.isPending || (query.isPlaceholderData && people.length === 0) ? (
+      {unsent || query.isPending || (query.isPlaceholderData && people.length === 0) ? (
         <>
           <PendingStatus />
           <BrowseFeedSkeleton />

@@ -27,10 +27,10 @@ See proposal.md for the four faults. What shapes the approach:
 What this needs:
 
 1. **The first draw matches the server's.** Until `useHydrated()` is true, `BrowseView` treats For you's list as not there yet: one value derived from `query.data`, used for the rows, the collections (and so the name on the collection chip), and the choice between placeholders, error and list. Gating only the branch would leave the chip's name wrong.
-2. **A failed read keeps its reason.** A streamed rejection is replaced by a bare "redacted" error, so the rate limit would lose its words. In `router.tsx`, `defaultOptions.dehydrate.shouldRedactErrors` returns false for an `ORPCError`; `orpcErrorAdapter` already carries those to the browser.
-3. **A failed read shows its error at once.** The browser's retries would only ask the same failed promise again, about 7 seconds of grey rows for nothing. `defaultOptions.hydrate.queries.retry` is false: it holds for the streamed attempt only, since the page's own options take over for Retry. Today the server doesn't retry either.
+2. **A failed read keeps its reason.** A streamed rejection is replaced by a bare "redacted" error, so the rate limit would lose its words. In `router.tsx`, `defaultOptions.dehydrate.shouldRedactErrors` returns false for a refusal (`isClientError`); `orpcErrorAdapter` already carries those to the browser. A server failure stays redacted.
+3. **A failed read shows its error at once.** The browser's retries would only ask the same failed promise again, about 7 seconds of grey rows for nothing. `defaultOptions.hydrate.queries.retry` is false: it holds for the streamed attempt only, since the page's own options take over for Retry. Today the server doesn't retry either. A read that fails before the page hydrates is asked again by the page itself, with its usual retries.
 
-Points 2 and 3 come from reading `@tanstack/query-core` 5.108.9 (`hydration.ts`, `query.ts`, `infiniteQueryBehavior.ts`) and have not been run. Task 1.1 proves them first. The client script is `async`, so the page becomes usable while the response is still open.
+Points 2 and 3 came from reading `@tanstack/query-core` 5.108.9 and were proven in task 1.1. The client script is `async`, so the page becomes usable while the response is still open.
 
 ### B5: the number is read after the list, in a place held for it
 

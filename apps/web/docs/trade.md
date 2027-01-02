@@ -44,6 +44,10 @@ New post and Edit post are `/trade/new` (`features/trade/composer/`), opened onl
 - A new sale side's currency is null until typed: `withCurrency` shows the newest sale list's, else Settings', and the side starts with what is shown. An emptied field stays empty and blocks it.
 - A Wants tile stands for every entry of its collection and version (`entryTiles`, `features/list/want-tiles.ts`; Set version alone acts on the collection), so an action on it takes the whole tile, never `tile[0]` alone: removing one entry only lowers the want count. Only Add to list takes the first entry, which adds the collection once. Ticks and focus go by the tile's first entry, the oldest, which Set count keeps.
 
+## For you's first load
+
+The server starts the feed for `/trade/for-you` and doesn't wait for it: the page goes out with placeholder rows, and the feed follows in the same response. A fast feed is there before the page hydrates, so `BrowseView` reads it through `data`, which is empty until then. Anything new drawn from `query.data` on For you's first render is a hydration error.
+
 ## Person and post pages
 
 `/trade/@<handle>` and `/trade/@<handle>/<anchor slug>` (`routes/(container)/trade/@{$handle}/`). Links into them take `preload={false}`, since a page's loader reads the row against the feed's rate limit. The owner is `userId === user.id`, not the row. Bump stays per person (Your posts, the own person page, the post page) and stays out of a post's ⋯ menu.
