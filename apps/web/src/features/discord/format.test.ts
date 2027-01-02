@@ -47,6 +47,7 @@ describe("collection text", () => {
   test("idntt puts the season emoji and year in front", () => {
     expect(run([objekt("Kaede", "Spring25", "101Z", "idntt")])).toBe("Kaede 🌸25 101Z");
     expect(run([objekt("Kaede", "Summer25", "202A", "idntt")])).toBe("Kaede ☀️25 202A");
+    expect(run([objekt("Kaede", "Cool27", "101Z", "idntt")])).toBe("Kaede 🧊27 101Z");
   });
 
   test("hideType drops the last character of the number", () => {

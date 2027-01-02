@@ -34,10 +34,11 @@ import { ConfirmRule } from "./confirm-rule";
 import { ruleObjektsOptions } from "./queries";
 import { RuleDialog } from "./rule-dialog";
 import { RuleFace } from "./rule-face";
+import { shortNo } from "./rule-face-text";
 import { mergeRulePages, ruleColumns, ruleRows } from "./rule-layout";
 import { RuleMenuItems } from "./rule-menu-items";
 import { useRuleFaceText } from "./use-rule-face-text";
-import { emptyRuleText, fadedNote, shortNo, useRuleText } from "./words";
+import { emptyRuleText, fadedNote, useRuleText } from "./words";
 
 type Rule = Awaited<ReturnType<typeof client.list.rules>>[number];
 
@@ -152,8 +153,8 @@ function RuleRow({
   const details = [
     rule.kind === "set" && rule.class !== null && rule.range
       ? rule.range.from === rule.range.to
-        ? shortNo(rule.season, rule.range.from)
-        : `${shortNo(rule.season, rule.range.from)}–${shortNo(rule.season, rule.range.to)}`
+        ? shortNo(rule.artist, rule.season, rule.range.from)
+        : `${shortNo(rule.artist, rule.season, rule.range.from)}–${shortNo(rule.artist, rule.season, rule.range.to)}`
       : null,
     rule.skipOwned
       ? rule.owned > 0
@@ -289,7 +290,11 @@ function RuleObjekts({ slug, rule, owner }: { slug: string; rule: Rule; owner: b
 
   return (
     <div className="flex flex-col gap-2 px-3 pb-3">
-      <RuleObjektRows groups={groups} headed={query.data.pages[0]?.headed ?? false} />
+      <RuleObjektRows
+        artist={rule.artist}
+        groups={groups}
+        headed={query.data.pages[0]?.headed ?? false}
+      />
       <InfiniteSentinel
         label={m.infinite_query_load_more_aria()}
         hasNextPage={query.hasNextPage}
@@ -304,7 +309,15 @@ function RuleObjekts({ slug, rule, owner }: { slug: string; rule: Rule; owner: b
 
 type RuleGroup = Awaited<ReturnType<typeof client.list.ruleObjekts>>["groups"][number];
 
-function RuleObjektRows({ groups, headed }: { groups: RuleGroup[]; headed: boolean }) {
+function RuleObjektRows({
+  artist,
+  groups,
+  headed,
+}: {
+  artist: string;
+  groups: RuleGroup[];
+  headed: boolean;
+}) {
   const [ref, { width }] = useElementSize<HTMLDivElement>();
   const columns = ruleColumns(width);
   const rows = ruleRows(groups, headed, columns);
@@ -322,7 +335,7 @@ function RuleObjektRows({ groups, headed }: { groups: RuleGroup[]; headed: boole
                 className={cn("text-muted-foreground pb-2 text-xs", !row.first && "border-t pt-2")}
               >
                 <span className="text-foreground font-semibold">
-                  {shortNo(row.group.season, row.group.collectionNo)}
+                  {shortNo(artist, row.group.season, row.group.collectionNo)}
                 </span>
                 {" · "}
                 {m.rule_can_match({ count: formatCount(row.group.canMatch) })}
