@@ -15,7 +15,8 @@
 
 ## 3. A change says it is loading
 
-- [ ] 3.1 While old rows stand in for a new list: `inert`, a spinner over their top, and `PendingStatus` outside the busy region (`browse-feed.tsx`, `browse-view.tsx`). Verify with a 3-second delay on both tabs, for Can swap, a facet, Post type and Compare with: the rows don't move, Make offer on a dim row does nothing, Tab skips the rows, the accessibility tree holds the status, and all of it ends with new rows, with an empty result and with an error. Look at 320, 390 and 1280 px, dark and light, also scrolled down. Checks pass.
+- [x] 3.1 While old rows stand in for a new list: `inert`, a spinner over their top, and `PendingStatus` outside the busy region (`browse-feed.tsx`, `browse-view.tsx`). Verify with a 3-second delay on both tabs, for Can swap, a facet, Post type and Compare with: the rows don't move, Make offer on a dim row does nothing, Tab skips the rows, the accessibility tree holds the status, and all of it ends with new rows, with an empty result and with an error. Look at 320, 390 and 1280 px, dark and light, also scrolled down. Checks pass.
+  Done: with a slow feed, for Can swap, a member, Post type and Compare with, the old rows dim and turn inert under a spinner that takes no height and stays below the top bar when scrolled (320, 390, 1280 px, dark and light). Make offer on a dim row does nothing, Tab goes from the filter row past the rows, and the accessibility tree holds "Loading..." and no row button. It ends on new rows, an empty result or the error. Not heard with a screen reader. Chips and the compared-lists line still move the list, as before.
 
 ## 4. Your posts folds everything
 
