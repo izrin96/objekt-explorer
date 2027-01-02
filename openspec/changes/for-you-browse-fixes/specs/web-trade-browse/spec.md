@@ -41,8 +41,8 @@ Opened by address, by an outside link or by a reload, For you SHALL show its tit
 - **THEN** the placeholder rows stay until the list for Can swap is ready, and the earlier list never shows
 
 #### Scenario: The connection drops before the list
-- **WHEN** the page shows its placeholder rows and its response breaks off before the list has come
-- **THEN** 15 seconds after it opened, the page reads the list itself, and shows it, or the error with Retry
+- **WHEN** the page shows its placeholder rows and its response breaks off before the list has come, also when the viewer leaves For you and comes back meanwhile
+- **THEN** 15 seconds after the page can be used, it reads the list itself, and shows it, or the error with Retry
 
 ### Requirement: The Can swap number moves nothing
 Until the number on Can swap is known, the button SHALL hold room for two digits. At 1280 px and at 390 px wide, in every language, the number's arrival SHALL move neither the controls after the button onto another line nor the list.

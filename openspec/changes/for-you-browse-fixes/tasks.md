@@ -9,7 +9,7 @@
 - [x] 1.2 (added during the build, agreed with the owner) HTML is flushed after every chunk when compressed (`bun-server/compress.ts`), with a test. Verify on the built server with a 5-second delay: a control can be pressed long before the list is there. Checks pass.
   Done: usable at 0.3 s instead of 6.3 s, and Can swap pressed during the wait shows its own list. 54 loads on the built server, before and after the fix, and none got stuck. The test fails without the fix. Gzipped sizes: home 27.7 to 29.2 KB, Browse 129.8 to 131.3, For you 32.7 to 33.3, Activity 18.0 to 18.6, Terms 15.2 to 15.5.
 - [x] 1.3 (from the code review) A list whose response breaks off is read by the page after 15 seconds (`cut-feed.ts`), with a test. Verify on the built server with the response cut after its first part, ended early, and slow but whole. Checks pass.
-  Done: with the connection cut, the list shows 16.6 s after opening, by one read, also when Can swap was turned on and off meanwhile. A whole response that takes 2.7 s makes the page read nothing. Ended early was tried with an earlier form of the fix; it leaves the same pending read. The spec's lines on Reset and on what opens Your posts were brought in line.
+  Done: with the connection cut, the list shows 16.6 s after opening, by one read, also when Can swap was turned on and off meanwhile, and when the viewer went to Browse and came back before or after the 15 seconds. A whole response that takes 2.7 s makes the page read nothing. Ended early was tried with an earlier form of the fix; it leaves the same pending read. The spec's lines on Reset and on what opens Your posts were brought in line.
 
 ## 2. The controls keep still
 
