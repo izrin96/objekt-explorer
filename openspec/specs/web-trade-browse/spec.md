@@ -460,7 +460,7 @@ A signed-in viewer's posts SHALL be summarised above the feed in one row: the ti
 
 The row's Copy link SHALL copy the viewer's person page (see `web-trade-person-pages`), `/trade/@<their handle>`, and each entry's menu SHALL also hold Copy link, copying that post's page, `/trade/@<their handle>/<anchor slug>`; each confirms with "Link copied" and the copied address. The row's Copy link SHALL be disabled while none of the posts is listed, the viewer is under a trade block, or the viewer has no linked Cosmo profile and so no handle, staying focusable and saying which reason applies. An entry's View post SHALL open that post's page in the same tab. An entry's View post and Copy link SHALL each be disabled in the same way while that post is idle or has nothing left, or for the same block or missing profile.
 
-With no choice saved in this browser, the posts SHALL start shown when any of them is idle or has nothing left, and hidden otherwise. Showing or hiding them SHALL be remembered in this browser, and that choice SHALL win over the default. A viewer with no posts SHALL see the row say they have no posts on Trade, with New post. A signed-out visitor activating New post SHALL be sent to `/login?redirect=/trade`.
+With no choice saved in this browser, the posts SHALL start shown when one is idle or has nothing left, or when the only ones are not on Trade, and hidden otherwise. Showing or hiding them SHALL be remembered in this browser, and that choice SHALL win over the default. With none on Trade, the row SHALL say so, with New post. A signed-out visitor activating New post SHALL be sent to `/login?redirect=/trade`.
 
 #### Scenario: New post on For you
 - **WHEN** a signed-in viewer opens `/trade/for-you`
@@ -1016,7 +1016,7 @@ The help beside the controls SHALL describe the mutual score as what the two peo
 
 #### Scenario: Phone
 - **WHEN** the viewer opens `/trade/for-you?match=mutual&list=spares` at 390 px
-- **THEN** the Filters button, Artist, Member, Season and Class, the Post type menu, Compare with naming spares, the Can swap button (pressed), the help and Reset wrap across the row's lines, no other collection filter shows on the row, the compared-lists line sits under it, and the page doesn't scroll sideways
+- **THEN** the Filters button, Artist, Member, Season and Class, the Post type menu, Compare with naming spares, the Can swap button (pressed) and the help wrap across the row's lines, no Reset shows since no filter is set, no other collection filter shows on the row, the compared-lists line sits under it, and the page doesn't scroll sideways
 
 #### Scenario: Two sections under Any
 - **WHEN** the viewer opens `/trade/for-you`, rin.trades is mutual with one WTT post and one WTS post, and sodalove matches them one way
@@ -2551,10 +2551,10 @@ On Trade, a post's side labels, the section headings and the matching help's hea
 - **THEN** the heading above them reads "One way"
 
 ### Requirement: Reset on Browse
-On Browse, Reset SHALL come last on the filter row, after the Post type menu, at every width and in the keyboard order.
+On Browse, Reset, when it shows, SHALL come last on the filter row, after the Post type menu, at every width and in the keyboard order.
 
 #### Scenario: Browse at 1440 px
-- **WHEN** a visitor opens Browse at 1440 px
+- **WHEN** a visitor opens Browse at 1440 px with a filter set
 - **THEN** the row reads the facets, Version, the Post type menu, then Reset
 
 ### Requirement: Wants tiles in the composer
@@ -3346,7 +3346,7 @@ From `md` up, the Version dropdown SHALL sit on the filter row, after the facets
 
 #### Scenario: Desktop
 
-- **WHEN** a visitor with tripleS selected opens Browse at 1280 px
+- **WHEN** a visitor with tripleS selected opens Browse at 1280 px with a filter set
 - **THEN** the row reads the facets, Version, the Post type menu, then Reset
 
 #### Scenario: Phone
@@ -3634,3 +3634,117 @@ Opened from the composer, the rule form SHALL say that a rule wants every objekt
 #### Scenario: From a list page
 - **WHEN** the owner of "binary hunt" activates Add rule on its list page
 - **THEN** the form says what it says today
+
+### Requirement: Reset filter shows while it can act
+On Browse and For you, Reset filter SHALL show on the filter row only while a filter it clears is set. Can swap and Compare with are not such filters. The filter sheet SHALL keep its own Reset, disabled while there is nothing to reset. When a press on Reset takes the button away while it has focus, focus SHALL move to the first control on the row.
+
+#### Scenario: Nothing to reset
+- **WHEN** a signed-in viewer opens `/trade/for-you` at 1280 px in English with no filter set
+- **THEN** no Reset filter shows, and the filter row takes one line
+
+#### Scenario: A filter is set
+- **WHEN** the viewer picks member SeoYeon
+- **THEN** Reset filter shows last on the row, and pressing it clears the member and takes the button away
+
+#### Scenario: Only matching is set
+- **WHEN** the viewer opens `/trade/for-you?match=mutual&list=spares`
+- **THEN** no Reset filter shows
+
+#### Scenario: Reset with the keyboard
+- **WHEN** the viewer moves focus to Reset filter and presses Enter
+- **THEN** the button goes away and the first control on the filter row has focus
+
+### Requirement: For you opens before its list is ready
+Opened by address, by an outside link or by a reload, For you SHALL show its title, tabs, controls and placeholder rows without waiting for the list, as it does when opened from the tabs. The list SHALL take the place of the placeholder rows when it is ready, and the controls SHALL work meanwhile. The list SHALL be read once for such an opening, and again only when it has not come after 15 seconds.
+
+#### Scenario: A slow list
+- **WHEN** a signed-in viewer reloads `/trade/for-you` and the list takes 5 seconds
+- **THEN** the tabs, the controls and placeholder rows show well before those 5 seconds are over, and the list then takes the rows' place
+
+#### Scenario: A filter in the address
+- **WHEN** the viewer opens `/trade/for-you?member=SeoYeon` by link
+- **THEN** the Member filter shows as set beside the placeholder rows, and the list that follows is filtered
+
+#### Scenario: The list can't be read
+- **WHEN** the read fails or is refused by the rate limit
+- **THEN** the error stands in place of the placeholder rows with Retry, and a refusal by the rate limit says so
+
+#### Scenario: A change before the list arrives
+- **WHEN** the viewer turns on Can swap while the placeholder rows still show
+- **THEN** the placeholder rows stay until the list for Can swap is ready, and the earlier list never shows
+
+#### Scenario: The connection drops before the list
+- **WHEN** the page shows its placeholder rows and its response breaks off before the list has come, also when the viewer leaves For you and comes back meanwhile
+- **THEN** 15 seconds after the page can be used, it reads the list itself, and shows it, or the error with Retry
+
+### Requirement: The Can swap number moves nothing
+Until the number on Can swap is known, the button SHALL hold room for two digits. At 1280 px and at 390 px wide, in every language, the number's arrival SHALL move neither the controls after the button onto another line nor the list.
+
+#### Scenario: The number arrives after the list
+- **WHEN** the viewer opens `/trade/for-you` at 1280 px in English, and 53 people can swap with them
+- **THEN** the button comes to read "Can swap 53", and the first person's row stays where it first showed
+
+#### Scenario: Another list to compare
+- **WHEN** the viewer picks another list in Compare with
+- **THEN** the button holds the same room until the number for that list is known
+
+#### Scenario: The number can't be read
+- **WHEN** the count fails
+- **THEN** the button reads Can swap with no number
+
+### Requirement: A changed list says it is loading
+On Browse and For you, while the rows for a changed filter, post type, Can swap or Compare with load and the earlier rows still show, those rows SHALL be dimmed and take neither presses nor focus. A spinner SHALL show over their top without moving them, and a screen reader SHALL hear that the list is loading. All of it SHALL end when the new rows, an empty state or an error takes their place.
+
+#### Scenario: Turn on Can swap
+- **WHEN** the viewer presses Can swap and the new rows take 3 seconds
+- **THEN** the earlier rows stay dimmed where they were with a spinner over their top, and "Loading" is announced
+
+#### Scenario: A press on an old row
+- **WHEN** the viewer presses Make offer on a dimmed row
+- **THEN** nothing opens
+
+#### Scenario: Keyboard
+- **WHEN** the viewer tabs on from the filter row while the earlier rows are dimmed
+- **THEN** focus skips the dimmed rows
+
+#### Scenario: The new rows arrive
+- **WHEN** the new rows are ready
+- **THEN** the spinner goes away and the rows can be pressed and focused
+
+### Requirement: Your posts folds what is not on Trade
+On Browse, the control that shows or hides the viewer's posts SHALL show and hide the Not on Trade section with them, below the posts on Trade. While some posts are not on Trade, the row SHALL say how many, as "6 not on Trade", whether they are shown or hidden. A viewer with no post on Trade SHALL have the same count and control on the row that says so.
+
+#### Scenario: One control for both
+- **WHEN** a viewer with 4 listed posts, 5 posts not yet posted and 1 taken off Trade shows their posts and then hides them
+- **THEN** showing lists the 4 posts and, below them, the 6 under Not on Trade, and hiding takes all of them away
+
+#### Scenario: Hidden on a phone
+- **WHEN** that viewer opens `/trade` at 390 px with the posts hidden
+- **THEN** the row reads 4 listed and 6 not on Trade, and the filters follow it directly
+
+#### Scenario: None off Trade
+- **WHEN** every post of the viewer's is on Trade and none is waiting to be posted
+- **THEN** the row says nothing about posts not on Trade
+
+#### Scenario: Nothing on Trade
+- **WHEN** the viewer has no post on Trade and 3 taken off Trade
+- **THEN** the row says they have no posts on Trade, reads 3 not on Trade, and can show or hide the 3
+
+### Requirement: Posts not on Trade don't open Your posts
+With no choice saved in this browser, a post not on Trade SHALL NOT by itself make Your posts start shown while the viewer has a post on Trade. When none of their posts is on Trade and some are not, Your posts SHALL start shown. A saved choice SHALL win in both cases.
+
+#### Scenario: An unfinished post
+- **WHEN** the viewer has 4 listed posts, none idle, and 1 not yet posted, and has never shown or hidden them
+- **THEN** Your posts starts hidden, and the row reads 1 not on Trade
+
+#### Scenario: An idle post as well
+- **WHEN** one of those 4 posts is idle
+- **THEN** Your posts starts shown, with the 4 posts and the 1 under Not on Trade
+
+#### Scenario: Nothing on Trade starts shown
+- **WHEN** the viewer has only 1 post, not yet posted, and has never shown or hidden their posts
+- **THEN** it is listed under Not on Trade with Continue
+
+#### Scenario: Hidden before
+- **WHEN** the viewer hid their posts and later takes all of them off Trade
+- **THEN** they stay hidden in this browser, and the row counts them
