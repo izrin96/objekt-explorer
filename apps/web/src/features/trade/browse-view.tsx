@@ -88,7 +88,9 @@ export function BrowseView({ surface, search }: { surface: Surface; search: Feed
   const planLists = usePlanLists();
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const [now, setNow] = useState(query.dataUpdatedAt);
-  if (!query.isPlaceholderData && query.dataUpdatedAt !== now) setNow(query.dataUpdatedAt);
+  if (query.data && !query.isPlaceholderData && query.dataUpdatedAt !== now) {
+    setNow(query.dataUpdatedAt);
+  }
 
   const go = (
     next: FeedSearch | ((prev: FeedSearch) => FeedSearch),
