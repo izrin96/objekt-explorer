@@ -42,7 +42,7 @@ Four calls, one after the other, all existing:
 3. `trade.startSide` for Wants, `with` the first slug;
 4. `list.addToList` on it, with the slugs, `skipDups` and `topUp`, as Add missing to want list sends them.
 
-Then `currentUser` is read again, and `useOpenComposer()` opens `{ kind: "swap", have, want }`. Its `from` is the Grids address with the open grid, so Post and Cancel return there.
+Then `currentUser` is read again, and `useOpenComposer()` opens `{ kind: "swap", have, want }`. Its `from` is the Grids address as it is then, so Post and Cancel return to the tab as the owner left it.
 
 Inputs come from the helpers the composer and the dialog use: `startSideInput` with `EMPTY_SIDE` and the address (`composer/side-draft.ts`), `toSource` and `addToListInput` (`features/list/add-to-list-source.ts`). So a draft's settings are those of a side started by hand: serials shown, "Remove objekts I get in a trade" on.
 
@@ -50,7 +50,7 @@ Inputs come from the helpers the composer and the dialog use: `startSideInput` w
 
 ### The lists must be read before the page opens
 
-`resolveStart` would otherwise drop both slugs and open an empty New post. So the re-read is awaited, as part of the attempt: `invalidateQueries` on `currentUserOptions.queryKey` with `throwOnError`, which also cancels a read already under way from before the lists existed. Whatever the outcome, `currentUser` and `orpc.trade.key()` are refreshed at the end, so Your posts and its Continue are right also when the owner left the tab or the clean-up failed.
+`resolveStart` would otherwise drop both slugs and open an empty New post. So the re-read is awaited, as part of the attempt: `invalidateQueries` on `currentUserOptions.queryKey` with `throwOnError`, which also cancels a read already under way from before the lists existed. When the connection drops, that call can end without an error and without the lists, so `makeDraft` also checks that both slugs were read. Whatever the outcome, `currentUser` and `orpc.trade.key()` are refreshed at the end, so Your posts and its Continue are right also when the owner left the tab or the clean-up failed.
 
 ### `pickSpares` in `shape-grids.ts`
 
@@ -73,11 +73,11 @@ The mark of a new copy is judged at the time the copies were read, as the counts
 - **Any failure after the first list exists** calls `deletePost` with its slug, which deletes the whole draft, and passes the first error on. A failing `deletePost` is swallowed: the draft is then in Your posts.
 - **Nothing added to Has** is a failure of its own kind, before Wants is made.
 
-Deleting is safe: the draft is seconds old, holds only what this press put there, and was never opened. *Not chosen:* keeping the half and going on from it at the next press. The tab would have to remember it across reloads, and the counts may have changed.
+Deleting is safe: the draft is seconds old, holds only what this press put there, and was not opened from here (see Risks for a second tab). *Not chosen:* keeping the half and going on from it at the next press. The tab would have to remember it across reloads, and the counts may have changed.
 
 ### The button and its state
 
-`useDraftPost` (`use-draft-post.ts`) is one `useMutation` around `makeDraft`, held by `GridList`. It outlives a closed grid and a turned Leave RS out, so closing and reopening a grid can't start a second draft. The composer is opened from `mutate`'s own callback, which is skipped once the tab is gone; that is the wanted behaviour. The refresh sits in the mutation's options, which still run.
+`useDraftPost` (`use-draft-post.ts`) is one `useMutation` around `makeDraft`, held by `GridList`. It outlives a closed grid and a turned Leave RS out, so closing and reopening a grid can't start a second draft. The mutation also waits for the composer to open, so the button stays busy until it is there; once the owner has left the tab, it doesn't open it. The refresh runs at the end either way.
 
 `useStartSide` and `useAddToList` are not used: each shows its own error ("Couldn't start this side"), refreshes after its own call, and together they have no one pending state.
 
@@ -87,17 +87,17 @@ The button is `Button`, `outline`, `size="sm"`, with `loading`, after Add missin
 
 ### Stale counts
 
-The tab drafts from what it shows. Trades in progress are refreshed by the live channel and on focus. Copies can be 5 minutes old, and the server drops what has gone. In that case the tab marks `objekts.ownedCopies` of the address as stale, as `use-counted-legs.ts` does, and reads it again. A lock set in another tab, or a promise made in the same second, can slip through; the composer is where the owner checks.
+The tab drafts from what it shows. Trades in progress are refreshed by the live channel and on focus. Copies can be 5 minutes old, and the server drops what has gone. In that case the tab marks `objekts.ownedCopies` of the address as stale, as `use-counted-legs.ts` does, and reads it again; a newer such read stops an older one. A lock set in another tab, or a promise made in the same second, can slip through; the composer is where the owner checks.
 
 ## UI words
 
-Korean and Japanese are drafts that no native reader has checked. The reason under an error is the site's own (`refusalText`).
+Korean and Japanese are drafts that no native reader has checked. The reason under an error is the site's own (`refusalText`), which says to try again when none is known.
 
 | Key | English | Korean | Japanese |
 | --- | --- | --- | --- |
 | `grids_draft_post` | Draft a post | 게시물 초안 작성 | 投稿の下書きを作成 |
-| `grids_draft_error` | Couldn't draft this post | 게시물 초안을 만들지 못했습니다 | 投稿の下書きを作成できませんでした |
-| `grids_draft_left_out` | Left out, no longer yours or can't be sent: {count} | 더 이상 보유하지 않거나 보낼 수 없어 제외됨: {count}개 | 手元にないか送付できないため除外：{count}枚 |
+| `grids_draft_error` | Couldn't draft this post | 게시물 초안을 작성하지 못했습니다 | 下書きを作成できませんでした |
+| `grids_draft_left_out` | Left out, no longer yours or can't be sent: {count} | 보유하지 않거나 보낼 수 없어 제외했습니다: {count}개 | 手元にないか送付できないため除外しました：{count}枚 |
 
 With some left out, the last one is the title of an info toast. With none left, it stands under the error. A success has no toast: the composer opening says it.
 
@@ -115,6 +115,7 @@ Either can merge first.
 
 - [Cancel leaves a draft nobody asked to keep: the composer asks before leaving only when something changed on it] → The same as Continue. Your posts lists it with Delete post, and it is not on Trade and sends no alerts.
 - [Pressed on many grids, drafts pile up, and they share the hour's budget with new lists] → 15 an hour is far above one person's checking. The refusal asks to wait a moment.
+- [A call hangs, the owner finishes and posts this same draft in a second tab, and then the call fails: the clean-up deletes that post] → Accepted. It takes a hung request and a finished post within it. `deletePost` has no drafts-only form.
 - [The answer to the first call is lost, so its slug is unknown] → One empty "Not posted yet" stays in Your posts.
 - [Four calls in a row feel slow far from the server] → The button shows it is busy. Measured in task 2.2; over 2 seconds locally is a bug, not the network.
 - [Serials of an online and a physical objekt are compared as if alike] → Only for a number held both ways. The owner sees both in the composer.

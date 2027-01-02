@@ -30,7 +30,7 @@ The draft SHALL be a Swap post with a Has and a Wants side, its Has bound to the
 
 #### Scenario: Back to the grid
 - **WHEN** the owner posts, or presses Cancel in the composer
-- **THEN** they are back on the Grids tab with the same grid open
+- **THEN** they are back on the Grids tab as they left it, with the same grid open
 
 ### Requirement: Which copies a draft offers
 For each number, Has SHALL hold exactly as many copies as the grid says are spare, taken from the copies that count for it and never a locked one. Copies marked RS SHALL go first, then known originals, then copies too new to have a mark; within each, the highest serial first. While Leave RS out is on, only known originals SHALL be taken.
@@ -78,7 +78,7 @@ Wants SHALL hold what Add missing to want list would ask for: each missing numbe
 - **THEN** Wants asks for an Original 107Z
 
 ### Requirement: Draft a post again
-Each press that succeeds SHALL make a new post not yet posted, and SHALL never change an earlier one. One left without posting SHALL wait in Your posts under Not on Trade, with Continue and Delete post, as any other (see Not on Trade in Your posts in `web-trade-browse`). While a draft is being made the button SHALL show it is busy and take no second press.
+Each press that succeeds SHALL make a new post not yet posted, and SHALL never change an earlier one. One left without posting SHALL wait in Your posts under Not on Trade, with Continue and Delete post, as any other (see Not on Trade in Your posts in `web-trade-browse`). From the press until the composer shows, the button SHALL show it is busy and take no second press.
 
 #### Scenario: Double press
 - **WHEN** the owner presses the button twice in quick succession

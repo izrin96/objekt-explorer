@@ -9,18 +9,17 @@ import { type GridLegs, legWent, mergeLegs } from "./shape-grids";
 
 type Counted = { legs: GridLegs; copiesAt: number };
 
-/** Marks the profile's copies as stale and reads them afresh; the caller stores what comes in. */
 export function readCopiesAgain(
   queryClient: QueryClient,
   address: string,
   artist: OwnedByFilters["artist"],
 ) {
   const options = ownedCopiesOptions(address, { artist });
-  const shared = { queryKey: options.queryKey, exact: true };
   // a read already under way may have started before a copy went. Then every cached read of
   // this address is stale, so leaving or changing artist reads again; cancelling comes first,
-  // as it puts back the state from before that read
-  void queryClient.cancelQueries(shared).then(() =>
+  // as it puts back the state from before that read. It also stops an earlier read from here,
+  // which could land last with older copies
+  void queryClient.cancelQueries({ queryKey: options.queryKey }).then(() =>
     queryClient.invalidateQueries({
       queryKey: orpc.objekts.ownedCopies.key({ type: "infinite", input: { address } }),
       refetchType: "none",
@@ -29,7 +28,7 @@ export function readCopiesAgain(
   // read beside the shared query: failing there would take down the whole profile
   return queryClient.infiniteQuery({
     ...options,
-    // new each time: a read already running may have started before that copy went
+    // new each time: a read already running may have started before a copy went
     queryKey: [...options.queryKey, Date.now()] as unknown as typeof options.queryKey,
     pages: Number.MAX_SAFE_INTEGER,
     staleTime: 0,

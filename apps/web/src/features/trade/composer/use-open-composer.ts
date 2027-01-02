@@ -8,7 +8,7 @@ export function useOpenComposer() {
   const router = useRouter();
   return useCallback(
     (start: ComposerStart) =>
-      void router.navigate({
+      router.navigate({
         to: "/trade/new",
         search: composerSearch(start, router.state.location.href),
         state: { composerBack: true },

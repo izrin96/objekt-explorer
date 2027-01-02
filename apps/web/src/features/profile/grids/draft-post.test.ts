@@ -14,7 +14,7 @@ const plain = objekt("atom02-seoyeon-107z", "Atom02");
 
 const input = (version: ObjektVersion | null = null): DraftInput => ({
   address: "0xabc",
-  name: "Draft",
+  listName: "Draft",
   tokenIds: ["1", "2", "3"],
   wants: [reprintable, plain],
   wantOnly: {
@@ -28,7 +28,7 @@ const input = (version: ObjektVersion | null = null): DraftInput => ({
 
 type Step = "startHave" | "addHave" | "startWant" | "addWant" | "readLists" | "deletePost";
 
-function fake({ fail = [] as Step[], added = 3 } = {}) {
+function fake({ fail = [] as Step[], added = 3, read = ["h", "w"] } = {}) {
   const log: [Step, unknown][] = [];
   const step = async <T>(name: Step, sent: unknown, answer: T) => {
     log.push([name, sent]);
@@ -45,7 +45,12 @@ function fake({ fail = [] as Step[], added = 3 } = {}) {
         ? step("addHave", sent, { entries: Array(added).fill(null) })
         : step("addWant", sent, { entries: [] }),
     deletePost: (sent) => step("deletePost", sent, undefined),
-    readLists: () => step("readLists", undefined, undefined),
+    readLists: () =>
+      step(
+        "readLists",
+        undefined,
+        read.map((slug) => ({ slug })),
+      ),
   };
   return { calls, log, steps: () => log.map(([name]) => name) };
 }
@@ -85,6 +90,12 @@ describe("a draft from a grid", () => {
     const { calls, log } = fake();
     await makeDraft(calls, input("original"));
     expect(log[3]![1]).toMatchObject({ from: { versions: ["original", null, null] } });
+  });
+
+  test.each([[[]], [["h"]]])("is deleted when only %p of its lists were read", async (read) => {
+    const { calls, steps } = fake({ read });
+    await expect(makeDraft(calls, input())).rejects.toThrow("the new lists were not read");
+    expect(steps()).toEqual([...MAKING, "deletePost"]);
   });
 
   test.each(MAKING.slice(1))("is deleted when %s fails", async (failing) => {

@@ -58,10 +58,9 @@ export function mergeLegs(before: GridLegs, after: GridLegs): GridLegs {
   };
 }
 
-/** One collection's usable, unlocked copies of a number, and its "any copy" promises. */
-type Pool = {
-  copies: { tokenId: string; serial: number; version: ObjektVersion | null }[];
-  promised: number;
+type CollectionPool = {
+  free: { tokenId: string; serial: number; version: ObjektVersion | null }[];
+  anyCopyPromised: number;
 };
 
 export type GridNumber<C> = {
@@ -77,7 +76,7 @@ export type GridNumber<C> = {
   inTrade: number;
   coming: number;
   comingOriginals: number;
-  pools: Pool[];
+  pools: CollectionPool[];
 };
 
 export type Grid<C> = {
@@ -115,7 +114,7 @@ type Tally<C> = {
   originalsLocked: number;
   reprints: number;
   named: number;
-  free: Pool["copies"];
+  free: CollectionPool["free"];
 };
 
 export function buildGrids<C extends CatalogueObjekt>(
@@ -221,7 +220,7 @@ export function buildGrids<C extends CatalogueObjekt>(
     number.reprints += Math.min(tally.reprints, usable);
     number.inTrade += tally.named + taken;
     if (tally.objekt.onOffline === "offline") number.physicalCount += usable;
-    if (tally.free.length > 0) number.pools.push({ copies: tally.free, promised: promise });
+    if (tally.free.length > 0) number.pools.push({ free: tally.free, anyCopyPromised: promise });
   }
 
   for (const { slug, version } of legs.coming) {
@@ -277,17 +276,14 @@ export function planGrid<C>(grid: Grid<C>, leaveRsOut: boolean, wanted?: number)
 const spareRank = (version: ObjektVersion | null) =>
   version === "reprint" ? 0 : version === "original" ? 1 : 2;
 
-/** The token ids of a planned number's spare copies: RS first, then the highest serial. */
 export function pickSpares(
   number: ReturnType<typeof planGrid>["numbers"][number],
   leaveRsOut: boolean,
 ) {
   const candidates = number.pools.flatMap((pool) => {
-    const copies = leaveRsOut
-      ? pool.copies.filter((copy) => copy.version === "original")
-      : pool.copies;
+    const copies = leaveRsOut ? pool.free.filter((copy) => copy.version === "original") : pool.free;
     // a promise of any copy can only be met by its own collection
-    const room = { left: copies.length - pool.promised };
+    const room = { left: copies.length - pool.anyCopyPromised };
     return copies.map((copy) => Object.assign({ room }, copy));
   });
   candidates.sort((a, b) => spareRank(a.version) - spareRank(b.version) || b.serial - a.serial);

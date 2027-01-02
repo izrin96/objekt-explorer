@@ -6,20 +6,18 @@ export type DraftCalls = {
   startSide: (input: ReturnType<typeof startSideInput>) => Promise<{ slug: string }>;
   addToList: (input: ReturnType<typeof addToListInput>) => Promise<{ entries: readonly unknown[] }>;
   deletePost: (input: { slug: string }) => Promise<unknown>;
-  /** must reject when the lists can't be read: the composer drops a slug it doesn't know */
-  readLists: () => Promise<unknown>;
+  /** the account's lists as the composer will know them: it drops a slug that isn't there */
+  readLists: () => Promise<readonly { slug: string }[]>;
 };
 
 export type DraftInput = {
   address: string;
-  /** the name of both lists behind the sides */
-  name: string;
+  listName: string;
   tokenIds: string[];
   wants: AddableObjekt[];
   wantOnly: NonNullable<AddTarget["wantOnly"]>;
 };
 
-/** None of the spares could be added: the profile no longer holds them or can't send them. */
 export class NoSparesLeftError extends Error {
   constructor(readonly leftOut: number) {
     super("no spares left");
@@ -29,10 +27,9 @@ export class NoSparesLeftError extends Error {
 const SWAP = { kind: "swap", alsoPay: false, alsoSwap: false } as const;
 const WANT_LIST = { listType: "want", isProfileBind: false, profileAddress: null } as const;
 
-/** Makes both sides of a Swap post not yet posted, or nothing. */
 export async function makeDraft(
   calls: DraftCalls,
-  { address, name, tokenIds, wants, wantOnly }: DraftInput,
+  { address, listName, tokenIds, wants, wantOnly }: DraftInput,
 ) {
   const side = { ...EMPTY_SIDE, profileAddress: address };
   const add = (slug: string, from: Parameters<typeof addToListInput>[0]["from"], topUp = false) =>
@@ -50,7 +47,7 @@ export async function makeDraft(
     );
 
   const { slug: have } = await calls.startSide(
-    startSideInput("have", side, [], SWAP, name, undefined),
+    startSideInput("have", side, [], SWAP, listName, undefined),
   );
   try {
     const { entries } = await add(have, { type: "objekts", tokenIds });
@@ -58,7 +55,7 @@ export async function makeDraft(
     if (entries.length === 0) throw new NoSparesLeftError(leftOut);
 
     const { slug: want } = await calls.startSide(
-      startSideInput("want", side, [], SWAP, name, have),
+      startSideInput("want", side, [], SWAP, listName, have),
     );
     const { from } = toSource(
       WANT_LIST,
@@ -66,10 +63,13 @@ export async function makeDraft(
       { version: wantOnly.version },
     )!;
     await add(want, from, true);
-    await calls.readLists();
+    const lists = await calls.readLists();
+    if (![have, want].every((slug) => lists.some((list) => list.slug === slug))) {
+      throw new Error("the new lists were not read");
+    }
     return { have, want, leftOut };
   } catch (error) {
-    // the draft holds only what this call put there; if this fails too, Your posts lists it
+    // if this fails too, Your posts lists the draft
     await calls.deletePost({ slug: have }).catch(() => {});
     throw error;
   }
