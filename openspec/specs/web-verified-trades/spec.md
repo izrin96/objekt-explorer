@@ -305,7 +305,7 @@ When both parties give, the next-step banner SHALL carry the suggestion while it
 
 #### Scenario: Still counted as the user's turn elsewhere
 - **WHEN** binary.bin was suggested first and has not sent, and the user owes an objekt they can send
-- **THEN** My trades shows the trade as In progress, as it does any running trade, and the conversation is listed and counted under Needs you, while its row and strip say "They send first" and "they send first"
+- **THEN** My trades lists the trade under Needs you, and the conversation is listed and counted under Needs you, while its row and strip say "They send first" and "they send first"
 
 #### Scenario: Trade blocked party
 - **WHEN** staff trade block binary.bin while both parties of a running trade still owe, and the user has more unfinished trades
@@ -652,7 +652,7 @@ An ended trade SHALL show completed, failed or cancelled.
 - **THEN** the grey banner reads "Trade cancelled" and "binary.bin cancelled this trade.", with Make a new offer
 
 ### Requirement: Next-step deadline
-The card's deadline SHALL sit at its trailing edge as a label over a value, with a short note under it:
+From the `sm` breakpoint up, the card's deadline SHALL sit at its trailing edge as a label over a value, with a short note under it. Below it, the label, the value and the note SHALL follow one another on one line between the status chip and the title, at the size of the body text, wrapping only where they don't fit. It reads:
 - while in progress, "Ends", the time left until the trade's expiry, and its date;
 - for a different copy, "Decide", the time left until it counts as accepted, and its date;
 - on an ended trade that can be rated, "Rate by <date>" until the viewer has rated, then the date until which the rating can change;
@@ -671,6 +671,10 @@ Past the expiry while the indexer is behind, it SHALL read "Paused" with the dat
 #### Scenario: Copy deadline
 - **WHEN** a pending copy counts as accepted in 2 days
 - **THEN** the receiver's deadline reads "Decide", "2 days left" and its date
+
+#### Scenario: On a phone
+- **WHEN** a trade accepted on Oct 8 is open on Oct 17 at 390 px
+- **THEN** one line under the status chip reads "Ends in 5 days · Oct 22", starting where the title starts, and nothing of the deadline stands under the buttons
 
 ### Requirement: You give and You get
 The trade page SHALL show the legs in one card, The exchange, with a summary line and two sides, You get first and then You give, side by side from `sm` and as tabs below it; on an ended trade, a side that moved reads You got or You gave. Each side SHALL say where it stands: Sent · verified, Waiting for them, You owe this, After you send, Different copy, Verified or Not sent. Each objekt SHALL be a small card in a grid that fits as many cards a row as the side's width allows, at least four, with:
@@ -1116,11 +1120,11 @@ When a trade leg is verified, by its transfer, by the receiver marking it receiv
 - **THEN** the hand-added one leaves, and the rule decides as it does today
 
 ### Requirement: Still on a want list
-On the trade page, You get SHALL list each collection the viewer received in a verified leg that was, before the leg verified, and still is a hand-added entry on one of their want lists with the switch off: a line naming the objekt and the list, and its want count when above 1, with Remove, which reads "Remove all {count}" when the count is above 1, and Remove what I get in trades, with a line saying that it takes off this list what this trade delivered and does the same for later trades. Remove SHALL take the collection off, whatever its count. Remove what I get in trades SHALL turn the list's switch on and lower each collection the page lists for that list by the copies of it this trade has delivered to the viewer, taking it off at zero. While the switch stays on, repeating it SHALL lower nothing more. The message after each SHALL say whether the collection left the list or its count went down, and after Remove what I get in trades also that later trades will do this too. The partner SHALL never see the line.
+On the trade page, You get SHALL list each collection the viewer received in a verified leg that was, before the leg verified, and still is a hand-added entry on one of their want lists with the switch off. Each list SHALL have one box, which names the list once and holds a line for each such objekt, with its want count when above 1, and Remove, which reads "Remove all {count}" when the count is above 1 and names its objekt to assistive technology. Under its lines the box SHALL hold, once, Remove what I get in trades, with a line saying that it takes off this list what this trade delivered and does the same for later trades. When a line goes, keyboard focus SHALL move to the next Remove in its box, else to the heading of The exchange. Remove SHALL take the collection off, whatever its count. Remove what I get in trades SHALL turn the list's switch on and lower each collection the page lists for that list by the copies of it this trade has delivered to the viewer, taking it off at zero. While the switch stays on, repeating it SHALL lower nothing more. The message after each SHALL say whether the collection left the list or its count went down, and after Remove what I get in trades also that later trades will do this too. The partner SHALL never see the line.
 
 #### Scenario: Offered after the trade
 - **WHEN** the user received HaSeul 302Z in a verified leg, and it is on their want list "keepers", whose switch is off
-- **THEN** You get says HaSeul 302Z is still on their want list "keepers" and offers Remove and Remove what I get in trades
+- **THEN** You get has a box that says what is still on their want list "keepers", with HaSeul 302Z and its Remove, and Remove what I get in trades under it
 
 #### Scenario: Remove
 - **WHEN** the user activates Remove on that line
@@ -1131,7 +1135,7 @@ On the trade page, You get SHALL list each collection the viewer received in a v
 - **THEN** HaSeul 302Z leaves "keepers" and the switch on "keepers" is on
 
 #### Scenario: Always remove with two lines
-- **WHEN** the user received HaSeul 302Z and HeeJin 301Z, both still on "keepers", and activates Remove what I get in trades on either line
+- **WHEN** the user received HaSeul 302Z and HeeJin 301Z, both still on "keepers", and activates Remove what I get in trades in the box of "keepers"
 - **THEN** both leave "keepers", both lines go, and the switch on "keepers" is on
 
 #### Scenario: Added after the trade
@@ -1148,7 +1152,7 @@ On the trade page, You get SHALL list each collection the viewer received in a v
 
 #### Scenario: Wanted three times
 - **WHEN** the user received one HaSeul 302Z in a verified leg, and "keepers", whose switch is off, wants it 3 times
-- **THEN** the line says HaSeul 302Z is still on "keepers", wanted 3 times, and offers Remove all 3
+- **THEN** its line in the box of "keepers" reads HaSeul 302Z, wanted 3 times, and offers Remove all 3
 
 #### Scenario: Remove with a count
 - **WHEN** the user activates Remove all 3 on that line
@@ -1169,6 +1173,18 @@ On the trade page, You get SHALL list each collection the viewer received in a v
 #### Scenario: Always remove sent twice
 - **WHEN** the same Remove what I get in trades request reaches the server twice
 - **THEN** "keepers" wants HaSeul 302Z 2 times
+
+#### Scenario: Three objekts on one list
+- **WHEN** the user received HaSeul 302Z, HeeJin 301Z and Choerry 303Z, all still on "keepers"
+- **THEN** You get shows one box for "keepers" with three lines, each with its Remove, and Remove what I get in trades once
+
+#### Scenario: One objekt on two lists
+- **WHEN** the user received HaSeul 302Z, which is still on "keepers" and on "someday"
+- **THEN** You get shows a box for each list, each with HaSeul 302Z
+
+#### Scenario: Read out
+- **WHEN** a screen reader reaches the buttons of a box with two objekts
+- **THEN** it reads "Remove HaSeul 302Z" and "Remove HeeJin 301Z", not "Remove" twice
 
 ### Requirement: Receive at on the trade page
 A party of an in-progress trade SHALL see "Receive at" at the head of You get when they get at least one objekt in it and had two or more profiles linked when the trade was accepted. It SHALL offer those profiles, each by its nickname or, with none, its shortened address, and SHALL start on the profile the party chose in their offer (see Receive at in the offer builder), else on their default profile.
@@ -1505,3 +1521,22 @@ A stuck leg SHALL still be owed: if the trade fails, it SHALL count toward its g
 #### Scenario: Fails while stuck
 - **WHEN** binary.bin delivered everything, the user's last leg is stuck, and the trade fails
 - **THEN** the trade counts toward the user's unfinished trades
+
+### Requirement: A way out when an objekt can't be sent
+While the banner shows Stuck (see Next-step states) and the viewer may ask to cancel (see Ask to cancel), the card SHALL offer Ask to cancel, which opens the same dialog as the menu's. Until the viewer may ask again after a decline, only the menu SHALL show it, with the time it opens. While every objekt the viewer still owes is stuck, You get SHALL not read "After you send": it reads "Waiting for them" while the partner still owes an objekt.
+
+#### Scenario: Ask from the card
+- **WHEN** binary.bin's leg verified, and the only objekt the user owes reads as non-transferable
+- **THEN** the card says the objekt can't be sent right now and offers Ask to cancel, and confirming it opens the request
+
+#### Scenario: Declined an hour ago
+- **WHEN** binary.bin declined the user's request an hour ago, and the objekt still can't be sent
+- **THEN** the card offers no Ask to cancel, and the menu shows it disabled with the time it opens again
+
+#### Scenario: Both still owe
+- **WHEN** one of binary.bin's two legs verified, and the only objekt the user owes can't be sent
+- **THEN** You get reads "Waiting for them"
+
+#### Scenario: One stuck, one to send
+- **WHEN** the user owes one objekt that can't be sent and one that can, binary.bin owes one, and binary.bin was not suggested to send first
+- **THEN** the card shows Your turn without Ask to cancel, and You get reads "After you send"

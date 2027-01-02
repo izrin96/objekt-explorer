@@ -549,7 +549,7 @@ With no choice saved in this browser, the posts SHALL start shown when any of th
 ### Requirement: Trade tabs
 `/trade`, `/trade/for-you` and `/trade/mine` SHALL share a tab bar, marking the current one. It reads Browse, For you and My trades. For you SHALL be shown to every signed-in viewer, whose lists can match or not (see Matches and Compare with, Who sees it); for a signed-out visitor the bar reads Browse and My trades. For a signed-out visitor, My trades SHALL lead to `/login?redirect=/trade/mine`. The Trade item in the primary navigation SHALL open Browse. A trade's own page, `/trade/mine/$tradeId`, SHALL show neither the Trade page title nor the tab bar; its breadcrumb leads back (see `web-verified-trades`, Trade page header).
 
-For a signed-in user, My trades SHALL carry a count after its label, in monospace: the open offers waiting on the user (Needs you) plus the trades in progress:
+For a signed-in user, My trades SHALL carry a count after its label, in monospace: the open offers waiting on the user plus every running trade, whichever group it stands in:
 - zero SHALL show nothing;
 - above 99 SHALL read "99+";
 - the tab's accessible name SHALL include it.
