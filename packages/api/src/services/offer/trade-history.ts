@@ -114,7 +114,7 @@ export async function fetchMine(
           OR (o.status = 'open' AND o.expires_at <= now()))`;
   const endedTrades = sql`
       SELECT 'trade' AS kind, t.id, t.offer_id, t.status, t.cancel_reason,
-        coalesce(t.endedat, t.accepted_at)::text AS at
+        coalesce(t.ended_at, t.accepted_at)::text AS at
       FROM trade t
       WHERE (t.user_a = ${me} OR t.user_b = ${me}) AND t.status <> 'in_progress'`;
   const endedSql = {
