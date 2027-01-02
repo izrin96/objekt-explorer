@@ -44,15 +44,18 @@ export function RemoveFromListDialog({
   const clearSelection = useSelection((s) => s.clear);
   const dropFromSelection = useSelection((s) => s.drop);
   const whole = useQuery({ ...listEntriesOptions(slug, []), staleTime: 30_000, enabled: open });
-  const [brokenAtClick, setBrokenAtClick] = useState<number | null>(null);
-  const broken = brokenAtClick ?? setsBroken(objekts, whole.data ?? []);
+  const [atClick, setAtClick] = useState<{ count: number; broken: number } | null>(null);
+  const { count, broken } = atClick ?? {
+    count: objekts.length,
+    broken: setsBroken(objekts, whole.data ?? []),
+  };
 
   return (
     <AlertDialog
       open={open}
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(next) => {
-        if (!next) setBrokenAtClick(null);
+        if (!next) setAtClick(null);
       }}
     >
       <AlertDialogPopup className="max-w-sm" finalFocus={finalFocus}>
@@ -62,9 +65,9 @@ export function RemoveFromListDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             {description ?? m.list_manage_objekt_remove_description()}
-            {objekts.length > 1 ? (
+            {count > 1 ? (
               <span className="text-foreground mt-2 block font-medium">
-                {m.objekt_count_multiple({ count: formatCount(objekts.length) })}
+                {m.objekt_count_multiple({ count: formatCount(count) })}
               </span>
             ) : null}
             <span role="status" className="text-foreground mt-2 block empty:sr-only">
@@ -84,7 +87,7 @@ export function RemoveFromListDialog({
             variant="destructive"
             loading={remove.isPending}
             onClick={() => {
-              setBrokenAtClick(broken);
+              setAtClick({ count, broken });
               remove.mutate(
                 { slug, entryIds: objekts.map((objekt) => objekt.entryId) },
                 {
